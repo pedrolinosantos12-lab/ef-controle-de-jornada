@@ -9,8 +9,13 @@ if not defined PYW (
   pause
   exit /b
 )
-echo  Criando tarefa que inicia junto com o Windows...
-schtasks /Create /TN "EF Dashboard - Sincronizar planilha" /SC ONLOGON /TR "\"%PYW%\" -3 \"%~dp0sincronizar.py\"" /RL LIMITED /F
+echo  Colocando a sincronizacao para iniciar junto com o Windows (pasta Inicializar)...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Startup')+'\EF Dashboard - Sincronizar.lnk');$s.TargetPath='%PYW%';$s.Arguments='-3 \"%~dp0sincronizar.py\"';$s.WorkingDirectory='%~dp0';$s.WindowStyle=7;$s.Description='EF Dashboard - envia a planilha Controle de jornada';$s.Save()"
+if errorlevel 1 (
+  echo  Nao consegui criar o atalho de inicializacao.
+) else (
+  echo  OK: atalho criado na pasta Inicializar do Windows.
+)
 echo.
 echo  Iniciando agora (fica rodando em segundo plano, sem janela)...
 start "" "%PYW%" -3 "%~dp0sincronizar.py"

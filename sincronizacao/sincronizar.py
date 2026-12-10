@@ -218,6 +218,15 @@ def main():
     if '--agora' in sys.argv:
         sincronizar(cfg, forcar=True)
         return
+    # impede duas cópias rodando ao mesmo tempo
+    import socket
+    global _trava
+    _trava = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        _trava.bind(('127.0.0.1', 47811))
+    except OSError:
+        print('A sincronização já está rodando neste PC.')
+        return
     log('Sincronização iniciada. Vigiando: ' + cfg['planilha'])
     while True:
         try:
