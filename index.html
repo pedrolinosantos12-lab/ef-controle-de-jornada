@@ -145,6 +145,9 @@ button{cursor:pointer;font-weight:600}
 .kpi .v{font-family:"Inter Tight",sans-serif;font-size:clamp(22px,2.6vw,32px);font-weight:700;line-height:1.1}
 .kpi.big{background:var(--brand);color:#fff;box-shadow:inset 0 -4px 0 var(--sky)}.kpi.big .mut{color:inherit;opacity:.75}
 .kpi.big .v{font-size:clamp(32px,4.6vw,50px)}
+.kpi.kd{box-shadow:inset 0 0 0 2px var(--sky)}.kpi.big.kd{box-shadow:inset 0 0 0 2px var(--sky),inset 0 -4px 0 var(--sky)}
+.kdia{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:20px;background:rgba(255,255,255,.18);font-size:12px;font-weight:600}
+.kx{width:auto;min-height:28px;padding:0 10px;margin-left:6px;font-size:12px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:20px;vertical-align:middle}
 .kpi .l{font-size:13px;display:flex;align-items:center;gap:6px}
 .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.big{grid-column:1/-1}}
@@ -555,14 +558,15 @@ function renderFolha(){
   $('titulo').textContent='Horas extras · Folha '+D.folhas[F.folha];
   $('sub').textContent=`Período ${br(iso(dias[0]))}/${dias[0].getFullYear()} a ${br(iso(dias.at(-1)))}/${dias.at(-1).getFullYear()}`;
   const nm=new Set(rs.map(r=>r[1])).size,last=rs.reduce((m,r)=>r[0]>m?r[0]:m,'');
-  $('kpis').innerHTML=`<div class="card kpi big"><div class="l mut">Total líquido na folha</div><div class="v num">${hm(liq)}</div><div class="mut sm">Bruto ${hm(t[0])} − Mdias ${hm(tm)} · ${nm} motorista${nm==1?'':'s'}${last?' · último lançamento '+br(last):''}</div></div>`+
-    SER.map(s=>`<div class="card kpi"><div class="l mut"><i class="dot" style="background:${s.c}"></i>${s.n}</div><div class="v num">${hm(t[s.k])}</div><div class="mut sm">${t[0]?Math.round(t[s.k]/t[0]*100):0}% do bruto</div></div>`).join('')+
-    `<div class="card kpi"><div class="l mut"><i class="dot" style="background:var(--md)"></i>Horas Mdias</div><div class="v num">${hm(-tm)}</div><div class="mut sm">${md.length} registro${md.length==1?'':'s'} · pagas pela Mdias</div></div>`;
+  const drawKpis=(t,tm,nmd,nm,tit,sub,diaSel)=>{$('kpis').innerHTML=`<div class="card kpi big${diaSel?' kd':''}"><div class="l mut">${tit}</div><div class="v num">${hm(t[0]-tm)}</div><div class="mut sm">${sub}</div></div>`+
+    SER.map(s=>`<div class="card kpi${diaSel?' kd':''}"><div class="l mut"><i class="dot" style="background:${s.c}"></i>${s.n}${diaSel?' no dia':''}</div><div class="v num">${hm(t[s.k])}</div><div class="mut sm">${t[0]?Math.round(t[s.k]/t[0]*100):0}% do bruto</div></div>`).join('')+
+    `<div class="card kpi${diaSel?' kd':''}"><div class="l mut"><i class="dot" style="background:var(--md)"></i>Horas Mdias${diaSel?' no dia':''}</div><div class="v num">${hm(-tm)}</div><div class="mut sm">${nmd} registro${nmd==1?'':'s'} · pagas pela Mdias</div></div>`};
+  drawKpis(t,tm,md.length,nm,'Total líquido na folha',`Bruto ${hm(t[0])} − Mdias ${hm(tm)} · ${nm} motorista${nm==1?'':'s'}${last?' · último lançamento '+br(last):''}`,false);
   const idx=new Map(dias.map((d,i)=>[iso(d),i])),daily=dias.map(d=>[iso(d),0,0,0]);
   for(const r of rs){const i=idx.get(r[0]);if(i!=null){daily[i][1]+=r[7];daily[i][2]+=r[8];daily[i][3]+=r[9]}}
   const lastI=last?idx.get(last):-1,cum=[];let c=[0,0,0,0];daily.forEach((d,i)=>{c=[d[0],c[1]+d[1],c[2]+d[2],c[3]+d[3]];if(i<=lastI)cum.push(c)});
   if(dia&&!idx.has(dia))dia='';
-  const pick=d=>{dia=dia===d?'':d;limMot=25;limLanc=50;renderFolha();if(dia)$('chip-dia').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  const pick=d=>{dia=dia===d?'':d;limMot=25;limLanc=50;renderFolha();contar();$('kpis').scrollIntoView({behavior:'smooth',block:'nearest'})};
   const ultF=D.rows.reduce((m,r)=>r[6]===F.folha&&r[0]>m?r[0]:m,''),elF=ultF?idx.get(ultF)+1:0,abertaF=elF<dias.length;
   const PJ=abertaF&&elF?projetar(F.folha,elF,r=>match(r)):null;
   $('dia-tit').textContent=PJ?'Extras por dia e previsão até '+br(iso(dias.at(-1))):'Extras por dia';
@@ -575,6 +579,9 @@ function renderFolha(){
   renderProj(rsAllF,dias,tm);
   const rsAll=rs,mdAll=md;
   if(dia){rs=rs.filter(r=>r[0]===dia);md=md.filter(x=>x[0]===dia);const td=tot(rs);
+    {const tmd=sumMd(md),nmd=new Set(rs.map(r=>r[1])).size,fer=feriado(dia),wdn=new Date(dia+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'});
+     drawKpis(td,tmd,md.length,nmd,`Total líquido em ${br(dia)} <span class="kdia">${wdn}${fer?' · feriado':''}</span>`,`Bruto ${hm(td[0])} − Mdias ${hm(tmd)} · ${nmd} motorista${nmd==1?'':'s'} · folha inteira: ${hm(liq)} <button type="button" class="kx" id="kx-dia">✕ ver folha</button>`,true);
+     $('kx-dia').onclick=()=>pick(dia)}
     $('chip-dia').hidden=false;$('chip-dia').innerHTML=`<span>Mostrando só o dia <b>${br(dia)}</b> nas tabelas abaixo: <b class="num">${hm(td[0])}</b> (${SER.map(sr=>sr.n+' '+hm(td[sr.k])).join(' · ')})</span><button type="button" id="x-dia">Ver a folha toda</button>`;$('x-dia').onclick=()=>pick(dia)}
   else $('chip-dia').hidden=true;
   tm=sumMd(md);
