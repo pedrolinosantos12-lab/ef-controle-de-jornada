@@ -79,6 +79,14 @@ dialog[open]::backdrop{animation:fadeIn .3s both}
 header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
 @media(max-width:600px){.topo img{height:42px}.topo .st{display:none}}
 header h1{font-size:clamp(26px,4vw,40px)}
+.dl{position:relative}
+#btn-baixar{width:auto;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--brand);color:#fff;border:0}
+.dl-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(11,27,63,.18);padding:6px;width:270px;display:flex;flex-direction:column;gap:2px}
+.dl-pop:not([hidden]){animation:fadeUp .2s var(--ease) both}
+.dl-pop button{border:0;background:transparent;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:8px 12px;min-height:48px;font-weight:400}
+.dl-pop button:hover{background:var(--grid)}.dl-pop button b{font-size:15px}.dl-pop button span{font-size:12px;color:var(--mut)}
+@media(max-width:600px){.dl{width:100%}#btn-baixar{width:100%;justify-content:center}.dl-pop{left:0;right:0;width:auto}}
+#dl-msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brand);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:92vw}
 .tt{display:flex;gap:12px;align-items:center}
 #menu-btn{width:48px;height:48px;flex:none;padding:0;display:grid;place-items:center;background:var(--brand);color:#fff;border:0;border-radius:10px}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
@@ -97,6 +105,14 @@ nav a[aria-current=page]{background:var(--brand);color:#fff}
 </div>
 <header>
   <div><h1 id="titulo">Horas extras</h1><div class="mut" id="sub">Carregando dados da planilha…</div></div>
+  <div class="dl" id="dl">
+    <button type="button" id="btn-baixar" aria-haspopup="menu" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-5-5m5 5l5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Baixar relatório</button>
+    <div class="dl-pop" id="dl-pop" role="menu" hidden>
+      <button type="button" role="menuitem" data-fmt="xlsx"><b>Excel</b><span>.xlsx · uma aba por tabela</span></button>
+      <button type="button" role="menuitem" data-fmt="csv"><b>CSV</b><span>tabela principal, abre no Excel</span></button>
+      <button type="button" role="menuitem" data-fmt="pdf"><b>PDF</b><span>gráficos e tabelas, para imprimir</span></button>
+    </div>
+  </div>
 </header>
 <div id="ov" hidden></div>
 <nav id="tabs" aria-label="Telas">
@@ -947,6 +963,135 @@ function renderEsc(){
   $('esc-mais').style.display=list.length>escLim?'':'none';$('esc-mais').textContent=`Ver todos (${list.length})`;
 }
 
+
+// ---------- exportar (Excel / CSV / PDF) ----------
+const libs={};
+function carregar(src){return libs[src]||(libs[src]=new Promise((ok,err)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>{delete libs[src];err(new Error('falha ao carregar '+src))};document.head.appendChild(sc)}))}
+function msgDl(t,ms){let a=$('dl-msg');if(!a){a=document.createElement('div');a.id='dl-msg';a.setAttribute('role','status');document.body.appendChild(a)}a.textContent=t;a.hidden=!t;clearTimeout(a._t);if(ms)a._t=setTimeout(()=>a.hidden=true,ms)}
+let dlCap;async function salvar(blob,nome){
+  if(!NUVEM&&window.claude&&claude.use){if(dlCap===undefined){try{dlCap=await claude.use('downloads')}catch(e){dlCap=null}}
+    if(dlCap){await dlCap.save({filename:nome,data:blob});return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const H='h',N='n',P='p',T='t';
+const filtrosTxt=()=>{const p=[];for(const [k,n] of [['mot','Motorista'],['emb','Embarcador'],['cli','Cliente'],['dst','Destino'],['tipo','Tipo']])if(F[k]!=='')p.push(n+': '+D[k][F[k]]);return p.join(' · ')||'Sem filtros'};
+const semana=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
+const brA=d=>d?br(d)+'/'+d.slice(0,4):'';
+function aggT(rs,col,nm){return agg(rs,col).sort((a,b)=>b[4]-a[4]).map(a=>[D[nm][a[0]],a[2],a[3],a[1],a[4]])}
+const colsT=n=>[[n,T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]];
+
+function dadosRelatorio(){
+  const R={titulo:$('titulo').textContent,sub:$('sub').textContent,filtros:filtrosTxt(),resumo:[],tabelas:[]};
+  if(view==='folha'){
+    const dias=folhaRange(F.folha).map(iso),rsF=rowsFor(F.folha),mdF=mdiasFor(F.folha),t=tot(rsF),tm=sumMd(mdF);
+    const rs=dia?rsF.filter(r=>r[0]===dia):rsF,md=dia?mdF.filter(x=>x[0]===dia):mdF,td=tot(rs);
+    R.resumo=[['Folha',D.folhas[F.folha]],['Período',brA(dias[0])+' a '+brA(dias.at(-1))],['Filtros',R.filtros],['Planilha salva em',D.gerado],
+      ['Total bruto',t[0],H],['Horas Mdias (desconto)',tm,H],['Total líquido',t[0]-tm,H],['Extra 50%',t[2],H],['Extra 100%',t[3],H],['Interjornada',t[1],H]];
+    const ult=rsF.reduce((m,r)=>r[0]>m?r[0]:m,''),el=ult?dias.indexOf(ult)+1:0,PJ=el&&el<dias.length?projetar(F.folha,el,r=>match(r)):null;
+    if(PJ){R.resumo.push(['Projeção de fechamento ('+br(dias.at(-1))+')',PJ.pj[0],H],['Projeção líquida',PJ.pj[0]-tm,H]);
+      const M=metaOf(F.folha);if(semFiltro()&&M.t!=null)R.resumo.push(['Meta ('+baseN()+')',M.t,H])}
+    if(dia)R.resumo.push(['Dia selecionado',brA(dia)],['Total do dia (líquido)',td[0]-sumMd(md),H]);
+    const dm=new Map();for(const r of rsF){let x=dm.get(r[0]);if(!x)dm.set(r[0],x=[0,0,0]);x[0]+=r[8];x[1]+=r[9];x[2]+=r[7]}
+    let ac=0;R.tabelas.push({nome:'Por dia',cols:[['Data',T],['Dia',T],['Feriado',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H],['Acumulado',H],['Situação',T]],
+      rows:dias.map((d,j)=>{if(PJ&&j>=el){const e=PJ.est[j];ac+=e[0];return [brA(d),semana(d),feriado(d)||'',e[2],e[3],e[1],e[0],ac,'Previsto']}
+        const x=dm.get(d)||[0,0,0],tt=x[0]+x[1]+x[2];ac+=tt;return [brA(d),semana(d),feriado(d)||'',x[0],x[1],x[2],tt,ac,'Realizado']})});
+    const mdm=new Map();for(const x of md)mdm.set(x[1],(mdm.get(x[1])||0)+x[3]);
+    R.tabelas.push({nome:'Motoristas',principal:true,cols:[['Motorista',T],['Tipo',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Bruto',H],['Mdias (desconto)',H],['Líquido',H]],
+      rows:agg(rs,1).map(a=>{const m=mdm.get(a[0])||0;return [D.mot[a[0]],D.tipo[motTipo[a[0]]]||'',a[2],a[3],a[1],a[4],m,a[4]-m]}).sort((a,b)=>b[7]-a[7])});
+    R.tabelas.push({nome:'Embarcadores',cols:colsT('Embarcador'),rows:aggT(rs,2,'emb')},{nome:'Clientes',cols:colsT('Cliente'),rows:aggT(rs,3,'cli')},{nome:'Destinos',cols:colsT('Destino'),rows:aggT(rs,4,'dst')});
+    R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
+      rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],D.emb[r[2]],D.cli[r[3]],D.dst[r[4]],r[8],r[9],r[7],r[7]+r[8]+r[9]])});
+  }else if(view==='fechamento'){
+    const keys=Object.keys(D.folhas).sort(),st=keys.map(folhaStats),at=folhaAtual();
+    const top=(rs,col)=>{const a=topOf(rs,col,1)[0];return a?a.nm+' ('+hm(a.t)+')':''};
+    R.resumo=[['Filtros',R.filtros],['Planilha salva em',D.gerado]];
+    R.tabelas.push({nome:'Fechamento',principal:true,cols:[['Folha',T],['Situação',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Bruto',H],['Mdias (desconto)',H],['Líquido',H],['Meta',H],['Resultado',T],['Top motorista',T],['Top cliente',T],['Top embarcador',T]],
+      rows:st.slice().reverse().map(x=>{const M=semFiltro()?metaOf(x.f):{t:null},val=METAS.base==='liq'?x.liq:x.t[0];
+        return [D.folhas[x.f],x.f===at?'Em andamento':'Fechada',x.t[2],x.t[3],x.t[1],x.t[0],x.md,x.liq,M.t,M.t==null||x.f===at?'':(val<=M.t?'Dentro da meta':'Acima da meta ('+Math.round((val/M.t-1)*100)+'%)'),top(x.rs,1),top(x.rs,3),top(x.rs,2)]})});
+    const sx=st.find(x=>x.f===selFolha);
+    if(sx)for(const [col,n,nm] of [[1,'Top motoristas','Motorista'],[3,'Top clientes','Cliente'],[2,'Top embarcadores','Embarcador'],[4,'Top destinos','Destino']])
+      R.tabelas.push({nome:n+' '+short(sx.f),cols:[[nm,T],['Total',H]],rows:topOf(sx.rs,col,20).map(a=>[a.nm,a.t])});
+  }else if(view==='semanas'){
+    const per=$('s-per').value,med=+$('s-med').value,rs=rowsFor(per==='folha'?F.folha:null),val=r=>med===0?r[7]+r[8]+r[9]:r[[0,7,8,9][med]];
+    const wk=[...new Set(rs.map(r=>r[10]))].sort(),rng=w=>{const ds=rs.filter(r=>r[10]===w).map(r=>r[0]).sort();return br(ds[0])+'–'+br(ds.at(-1))};
+    const m=new Map();for(const r of rs){const e=D.emb[r[2]];let a=m.get(e);if(!a)m.set(e,a={t:0,w:new Map()});const v=val(r);a.t+=v;a.w.set(r[10],(a.w.get(r[10])||0)+v)}
+    const embs=[...m.entries()].filter(([,a])=>a.t).sort((a,b)=>b[1].t-a[1].t);
+    R.resumo=[['Período',per==='folha'?D.folhas[F.folha]:'Todas as folhas'],['Medida',['Total','Interjornada','Extra 50%','Extra 100%'][med]],['Filtros',R.filtros]];
+    R.tabelas.push({nome:'Embarcador x semana',principal:true,cols:[['Embarcador',T],...wk.map(w=>[(D.weeks[w]||'')+' '+rng(w),H]),['Total',H]],
+      rows:[...embs.map(([e,a])=>[e,...wk.map(w=>a.w.get(w)||0),a.t]),['TOTAL',...wk.map(w=>embs.reduce((s,[,a])=>s+(a.w.get(w)||0),0)),embs.reduce((s,[,a])=>s+a.t,0)]]});
+  }else{
+    const de=rkDiaSel||rkDe,ate=rkDiaSel||rkAte,rs=D.rows.filter(r=>r[0]>=de&&r[0]<=ate&&match(r)),MN=['Total','Interjornada','Horas 50%','Horas 100%'][rkMed],v=r=>mval(r,rkMed);
+    const m=new Map();for(const r of rs){const x=v(r);if(!x)continue;let a=m.get(r[1]);if(!a)m.set(r[1],a={id:r[1],t:0,c:[0,0,0,0],d:new Map()});a.t+=x;a.c[1]+=r[7];a.c[2]+=r[8];a.c[3]+=r[9];a.d.set(r[0],(a.d.get(r[0])||0)+x)}
+    const all=[...m.values()].sort((a,b)=>b.t-a.t),tt=all.reduce((s,a)=>s+a.t,0);
+    R.resumo=[['Período',brA(de)+' a '+brA(ate)],['Ranking por',MN],['Filtros',R.filtros],['Soma no período',tt,H]];
+    R.tabelas.push({nome:'Ranking',principal:true,cols:[['Posição',N],['Motorista',T],['Tipo',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],[MN,H],['% do total',P],['Dias',N],['Maior dia',T],['Horas no maior dia',H]],
+      rows:all.map((a,i)=>{let bd='',bv=0;for(const [d,x] of a.d)if(x>bv){bv=x;bd=d}return [i+1,D.mot[a.id],D.tipo[motTipo[a.id]]||'',a.c[2],a.c[3],a.c[1],a.t,tt?a.t/tt:0,a.d.size,brA(bd),bv]})});
+    const dm=new Map();for(const r of rs)if(rkMot==null||r[1]===rkMot)dm.set(r[0],(dm.get(r[0])||0)+v(r));
+    const ds=[];for(let d=rkDe;d<=rkAte;d=addDays(d,1))ds.push(d);
+    R.tabelas.push({nome:'Horas por dia'+(rkMot!=null?' - '+D.mot[rkMot].split(' ')[0]:''),cols:[['Data',T],['Dia',T],['Feriado',T],[MN,H]],rows:ds.map(d=>[brA(d),semana(d),feriado(d)||'',dm.get(d)||0])});
+    if(cliMot!=null){const rm=rowsFor(F.folha,'cli').filter(r=>r[1]===cliMot).sort((a,b)=>a[0].localeCompare(b[0]));
+      R.tabelas.push({nome:'Calendário '+D.mot[cliMot].split(' ')[0],cols:[['Data',T],['Dia',T],['Feriado',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
+        rows:rm.map(r=>[brA(r[0]),semana(r[0]),feriado(r[0])||'',D.emb[r[2]],D.cli[r[3]],D.dst[r[4]],r[8],r[9],r[7],r[7]+r[8]+r[9]])})}
+    if(escWk){const days=[];for(let i=0;i<7;i++)days.push(addDays(escWk,i));const set=new Set(days),rw=rowsFor(F.folha,'cli').filter(r=>set.has(r[0]));
+      const mm=new Map();for(const r of rw){let a=mm.get(r[1]);if(!a)mm.set(r[1],a={t:0,d:new Map()});const h=r[7]+r[8]+r[9];a.t+=h;const k=r[0];a.d.set(k,(a.d.get(k)?a.d.get(k)+'; ':'')+D.emb[r[2]]+' '+hm(h))}
+      R.tabelas.push({nome:'Semana '+br(escWk),cols:[['Motorista',T],...days.map(d=>[semana(d)+' '+br(d)+(feriado(d)?' (feriado)':''),T]),['Total',H]],rows:[...mm.entries()].sort((a,b)=>b[1].t-a[1].t).map(([mo,a])=>[D.mot[mo],...days.map(d=>a.d.get(d)||''),a.t])})}
+  }
+  return R}
+
+const nomeArq=(R,ext)=>('EF '+R.titulo).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,' ').replace(/\s+/g,' ').trim().replace(/ /g,'_')+'_'+new Date().toISOString().slice(0,10)+'.'+ext;
+const fmtCel=(v,t)=>v==null||v===''?'':t===H?hm(v):t===P?(v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':String(v);
+
+async function exportar(fmt){
+  msgDl('Gerando o arquivo…');
+  try{const R=dadosRelatorio();
+    if(fmt==='csv'){const tb=R.tabelas.find(t=>t.principal)||R.tabelas[0];
+      const q=v=>{v=String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+      const lin=[[R.titulo],[R.sub],[R.filtros],[],tb.cols.map(c=>c[0]),...tb.rows.map(r=>r.map((v,i)=>fmtCel(v,tb.cols[i][1])))];
+      await salvar(new Blob(['﻿'+lin.map(l=>l.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),nomeArq(R,'csv'))}
+    else if(fmt==='xlsx'){await carregar('lib/xlsx.mini.min.js');const wb=XLSX.utils.book_new();
+      const cel=(v,t)=>v==null||v===''?{t:'s',v:''}:t===H?{t:'n',v:v/1440,z:'[h]:mm'}:t===P?{t:'n',v,z:'0.0%'}:t===N?{t:'n',v}:{t:'s',v:String(v)};
+      const ws1=XLSX.utils.aoa_to_sheet([[R.titulo],[R.sub],[]]);R.resumo.forEach((r,i)=>{ws1[XLSX.utils.encode_cell({r:3+i,c:0})]={t:'s',v:r[0]};ws1[XLSX.utils.encode_cell({r:3+i,c:1})]=cel(r[1],r[2]||T)});
+      ws1['!ref']='A1:B'+(4+R.resumo.length);ws1['!cols']=[{wch:38},{wch:40}];XLSX.utils.book_append_sheet(wb,ws1,'Resumo');
+      const usados=new Set(['Resumo']);
+      for(const tb of R.tabelas){const ws={};tb.cols.forEach((c,j)=>ws[XLSX.utils.encode_cell({r:0,c:j})]={t:'s',v:c[0]});
+        tb.rows.forEach((r,i)=>r.forEach((v,j)=>ws[XLSX.utils.encode_cell({r:i+1,c:j})]=cel(v,tb.cols[j][1])));
+        ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,tb.rows.length),c:tb.cols.length-1}});
+        ws['!cols']=tb.cols.map(c=>({wch:c[1]===T?Math.min(40,Math.max(12,c[0].length+2)):12}));ws['!autofilter']={ref:ws['!ref']};
+        let n=tb.nome.replace(/[\\/?*\[\]:]/g,' ').slice(0,31);while(usados.has(n))n=n.slice(0,28)+' '+usados.size;usados.add(n);XLSX.utils.book_append_sheet(wb,ws,n)}
+      const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+      await salvar(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),nomeArq(R,'xlsx'))}
+    else{await carregar('lib/jspdf.umd.min.js');await carregar('lib/jspdf.plugin.autotable.min.js');
+      const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=297,M=12;
+      const logo=await imgData($('topo-logo')||document.querySelector('.topo img'));
+      const cab=()=>{if(logo)doc.addImage(logo.url,'PNG',M,8,40,40*logo.h/logo.w);doc.setDrawColor(0,151,247);doc.setLineWidth(.8);doc.line(M,22,W-M,22);
+        doc.setFontSize(8);doc.setTextColor(86,98,122);doc.text('Controle de Operação · planilha salva em '+D.gerado,W-M,12,{align:'right'});doc.text('Gerado em '+new Date().toLocaleString('pt-BR'),W-M,17,{align:'right'})};
+      cab();let y=31;doc.setTextColor(11,27,63);doc.setFontSize(17);doc.text(R.titulo,M,y);y+=6;doc.setFontSize(10);doc.setTextColor(86,98,122);doc.text(R.sub+' · '+R.filtros,M,y,{maxWidth:W-2*M});y+=7;
+      const kv=R.resumo.filter(r=>r[2]===H);if(kv.length){doc.autoTable({startY:y,margin:{left:M,right:M},theme:'plain',styles:{fontSize:9,cellPadding:1.5},head:[kv.map(r=>r[0])],body:[kv.map(r=>hm(r[1]))],headStyles:{textColor:[86,98,122],fontStyle:'normal'},bodyStyles:{fontSize:13,fontStyle:'bold',textColor:[0,31,95]}});y=doc.lastAutoTable.finalY+4}
+      const figs=[...document.querySelectorAll('#v-'+view+' .fig')].filter(f=>f.offsetParent&&f.querySelector('svg').innerHTML.length>50);
+      for(const f of figs){const img=await svgPng(f.querySelector('svg'));if(!img)continue;const t=(f.closest('.card')?.querySelector('h2')?.textContent||'').trim(),w=W-2*M,h=Math.min(78,w*img.h/img.w);
+        if(y+h+10>200){doc.addPage();cab();y=30}doc.setFontSize(11);doc.setTextColor(11,27,63);doc.text(t,M,y+4);doc.addImage(img.url,'JPEG',M,y+6,h*img.w/img.h,h);y+=h+12}
+      for(const tb of R.tabelas){const rows=tb.grande?tb.rows.slice(0,400):tb.rows;
+        if(y>170){doc.addPage();cab();y=30}doc.setFontSize(11);doc.setTextColor(11,27,63);doc.text(tb.nome+(tb.grande&&tb.rows.length>400?' (primeiras 400 linhas — o Excel tem todas)':''),M,y+4);
+        doc.autoTable({startY:y+6,margin:{left:M,right:M,top:28},head:[tb.cols.map(c=>c[0])],body:rows.map(r=>r.map((v,i)=>fmtCel(v,tb.cols[i][1]))),
+          styles:{fontSize:tb.cols.length>9?6.5:8,cellPadding:1.4,overflow:'linebreak'},headStyles:{fillColor:[0,31,95],textColor:255},alternateRowStyles:{fillColor:[241,245,250]},
+          columnStyles:Object.fromEntries(tb.cols.map((c,i)=>[i,{halign:c[1]===T?'left':'right'}])),didDrawPage:d=>{if(d.pageNumber>1&&d.cursor&&d.settings.startY!==d.cursor.y)cab()}});
+        y=doc.lastAutoTable.finalY+8}
+      const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(140);doc.text('EF Soluções Logísticas · página '+i+' de '+n,W/2,205,{align:'center'})}
+      await salvar(doc.output('blob'),nomeArq(R,'pdf'))}
+    msgDl('Arquivo pronto.',2500)}
+  catch(e){console.error(e);msgDl(e&&e.code==='declined'?'Download cancelado.':'Não foi possível gerar o arquivo. Tente de novo.',4000)}}
+function imgData(img){return new Promise(ok=>{if(!img)return ok(null);const go=()=>{try{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);ok({url:c.toDataURL('image/png'),w:c.width,h:c.height})}catch(e){ok(null)}};img.complete?go():img.onload=go})}
+// troca var(--x) pelos valores reais para o SVG virar imagem
+function cssVar(n){let v=getComputedStyle(document.documentElement).getPropertyValue(n).trim();const m=v.match(/^light-dark\(\s*([^,]+),/);return m?m[1].trim():v||'#000'}
+function svgPng(svg){return new Promise(ok=>{try{const W=svg.clientWidth,Hh=svg.clientHeight;if(!W)return ok(null);
+  const cl=svg.cloneNode(true);cl.querySelectorAll('.hov,.hit,#xh,#pxh').forEach(e=>e.remove());cl.querySelectorAll('[class]').forEach(e=>e.removeAttribute('class'));cl.querySelectorAll('[style]').forEach(e=>e.removeAttribute('style'));
+  let x=new XMLSerializer().serializeToString(cl).replace(/var\((--[\w-]+)\)/g,(_,n)=>cssVar(n));
+  x=x.replace(/^<svg[^>]*>/,'<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+Hh+'" viewBox="0 0 '+W+' '+Hh+'" font-family="Inter, Arial, sans-serif">');
+  const im=new Image(),sc=2;im.onload=()=>{const c=document.createElement('canvas');c.width=W*sc;c.height=Hh*sc;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok({url:c.toDataURL('image/jpeg',.9),w:W,h:Hh})};
+  im.onerror=()=>ok(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)}catch(e){ok(null)}})}
+$('btn-baixar').onclick=e=>{e.stopPropagation();const p=$('dl-pop');p.hidden=!p.hidden;$('btn-baixar').setAttribute('aria-expanded',!p.hidden)};
+$('dl-pop').onclick=e=>{const b=e.target.closest('[data-fmt]');if(!b)return;$('dl-pop').hidden=true;$('btn-baixar').setAttribute('aria-expanded','false');if(D)exportar(b.dataset.fmt)};
+document.addEventListener('click',e=>{if(!e.target.closest('#dl'))$('dl-pop').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('dl-pop').hidden=true});
 // ---------- números que contam ----------
 const ultVal=new Map();
 function contar(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
