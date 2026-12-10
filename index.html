@@ -289,6 +289,25 @@ tbody tr.cl{cursor:pointer}tbody tr.cl:hover,tbody tr.sel{background:var(--grid)
 .big1{font-family:"Inter Tight",sans-serif;font-size:clamp(28px,4vw,42px);font-weight:700;line-height:1.1}
 @media(max-width:900px){.pod,.dias{grid-template-columns:minmax(0,1fr)}}
 td.pos{font-weight:700;color:var(--mut);width:40px}
+.rk-t .rkp{display:none}.rk-t .tp{display:block;font-size:12px}
+.rk-t td.c50,.rk-t td.c100,.rk-t td.cin{color:var(--mut)}
+@media(max-width:600px){
+ .rk-t thead{display:none}
+ .rk-t tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;padding:10px 4px;border-bottom:1px solid var(--line)}
+ .rk-t td{border:0;padding:0;text-align:left}
+ .rk-t td.pos{display:none}.rk-t .rkp{display:inline;color:var(--mut)}
+ .rk-t td.mn{grid-column:1/-1;font-weight:600;font-size:14px;margin-bottom:2px}
+ .rk-t .tp{display:inline;margin-left:6px;font-weight:400}
+ .rk-t td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut);font-weight:500}
+ .rk-t td.c50,.rk-t td.c100,.rk-t td.cin{color:var(--ink)}
+ .rk-t td.c50::before{color:var(--s50)}.rk-t td.c100::before{color:var(--s100)}.rk-t td.cin::before{color:var(--sin)}
+ .rk-t td.cv{font-size:15px}
+ .rk-t td.cmx{white-space:normal}.rk-t .sep{display:block;height:0;overflow:hidden}
+ .rk-t.t0 td.cp,.rk-t.t0 td.cd,.rk-t.t0 td.cmx{font-size:13px}
+ .rk-t.t0 td.cmx{grid-column:span 2}
+ .rk-t.t0 .sep{display:inline;height:auto}
+ .rk-t td.cbar{grid-column:1/-1;margin-top:4px}.rk-t td.cbar .bar{height:8px}
+}
 @media(max-width:600px){
  .mot-t thead{display:none}
  .mot-t tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px;padding:10px 4px;border-bottom:1px solid var(--line)}
@@ -325,7 +344,7 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
 <div class="card sec">
   <div class="head"><div><h2 id="rk-tit">Ranking de motoristas</h2><div class="mut sm">Clique num motorista para ver as horas por dia dele no gráfico acima e o calendário abaixo</div></div>
   <input id="rk-busca" type="search" placeholder="Buscar motorista" autocomplete="off" aria-label="Buscar motorista no ranking"></div>
-  <div class="scroll"><table class="stack" id="t-rk"></table></div>
+  <div class="scroll"><table class="rk-t" id="t-rk"></table></div>
   <button class="more" id="rk-mais" type="button">Ver todos</button>
 </div>
 
@@ -850,9 +869,14 @@ function renderRank(){
   // tabela
   const q=norm($('rk-busca').value.trim()),list=all.map((a,i)=>({...a,pos:i+1})).filter(a=>!q||norm(D.mot[a.id]).includes(q)),mx=Math.max(1,all[0]?.t||1);
   $('rk-tit').textContent='Ranking · '+MEDN[rkMed];
-  $('t-rk').innerHTML=`<thead><tr><th>#</th><th>Motorista</th><th>Tipo</th><th class="r">${MEDN[rkMed]}</th><th class="r">% do total</th><th class="r">Dias</th><th>Maior dia</th><th style="width:20%">${rkMed===0?'Composição':'Barra'}</th></tr></thead><tbody>`+
-    list.slice(0,rkLim).map(a=>`<tr class="cl${a.id===rkMot?' sel':''}" tabindex="0" data-m="${a.id}"><td class="pos">${a.pos}º</td><td>${esc(D.mot[a.id])}</td><td>${esc(D.tipo[motTipo[a.id]]||'')}</td><td class="r num"><b>${hm(a.t)}</b></td><td class="r num">${tot?(a.t/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):0}%</td><td class="r num">${a.dias.size}</td><td class="num">${br(a.bd)} · ${hm(a.bv)}</td><td>${rkMed===0?barHtml([0,a.c[1],a.c[2],a.c[3]],mx):`<div class="bar"><i style="width:${a.t/mx*100}%;background:${MEDC[rkMed]}"></i></div>`}</td></tr>`).join('')+
-    (list.length?'':'<tr><td colspan="8" class="mut">Nenhum motorista.</td></tr>')+'</tbody>';
+  const T0=rkMed===0,pctF=a=>(tot?(a.t/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):0)+'%';
+  $('t-rk').classList.toggle('t0',T0);
+  $('t-rk').innerHTML=`<thead><tr><th>#</th><th>Motorista</th>${T0?'<th class="r">Extra 50%</th><th class="r">Extra 100%</th><th class="r">Interjornada</th>':''}<th class="r">${MEDN[rkMed]}</th><th class="r">% do total</th><th class="r">Dias</th><th>Maior dia</th><th style="width:18%">${T0?'Composição':'Barra'}</th></tr></thead><tbody>`+
+    list.slice(0,rkLim).map(a=>`<tr class="cl${a.id===rkMot?' sel':''}" tabindex="0" data-m="${a.id}"><td class="pos">${a.pos}º</td><td class="mn"><span class="rkp">${a.pos}º </span>${esc(D.mot[a.id])}<small class="mut tp">${esc(D.tipo[motTipo[a.id]]||'')}</small></td>`+
+      (T0?`<td class="r num c50" data-l="50%">${hm(a.c[2])}</td><td class="r num c100" data-l="100%">${hm(a.c[3])}</td><td class="r num cin" data-l="Interj.">${hm(a.c[1])}</td>`:'')+
+      `<td class="r num cv" data-l="${T0?'Total':MEDN[rkMed]}"><b>${hm(a.t)}</b></td><td class="r num cp" data-l="% do total">${pctF(a)}</td><td class="r num cd" data-l="Dias">${a.dias.size}</td><td class="num cmx" data-l="Maior dia">${br(a.bd)}<span class="sep"> · </span>${hm(a.bv)}</td>`+
+      `<td class="cbar">${T0?barHtml([0,a.c[1],a.c[2],a.c[3]],mx):`<div class="bar"><i style="width:${a.t/mx*100}%;background:${MEDC[rkMed]}"></i></div>`}</td></tr>`).join('')+
+    (list.length?'':'<tr><td colspan="11" class="mut">Nenhum motorista.</td></tr>')+'</tbody>';
   $('rk-mais').style.display=list.length>rkLim?'':'none';$('rk-mais').textContent=`Ver todos (${list.length})`;
   renderCli();renderEsc();contar();
 }
