@@ -1,0 +1,26 @@
+EF SOLUÇÕES LOGÍSTICAS - SINCRONIZAÇÃO DO DASHBOARD DE HORAS EXTRAS
+=====================================================================
+
+O que faz: fica rodando neste PC (o que acessa a rede 192.168.80.2). Sempre que
+a planilha "Controle de jornada" for salva, lê as abas Hs. Lotação e Horas Mdias
+e envia os dados para o dashboard (sem CPF). O dashboard se atualiza sozinho.
+
+INSTALAÇÃO (uma vez só)
+1. Copie esta pasta inteira para um lugar fixo do PC, por exemplo:
+   C:\EF-Dashboard
+2. Confira no config.ini o caminho da planilha (linha "planilha = ...").
+   Pode ser o arquivo, ou só a pasta onde ele está.
+3. Dê dois cliques em 1-instalar.bat
+   (se pedir, instale o Python marcando "Add python.exe to PATH" e rode de novo)
+4. Dê dois cliques em 2-testar-envio.bat  -> deve aparecer "Enviado: ... lançamentos"
+5. Dê dois cliques em 3-ligar-automatico.bat  -> pronto, fica automático.
+
+NO DIA A DIA
+- Só salvar a planilha. Em até 1-2 minutos o dashboard mostra os dados novos
+  e aparece o aviso "Dados atualizados".
+- O PC precisa estar ligado e com o usuário logado para enviar.
+- Histórico de envios: arquivo sincronizar.log nesta pasta.
+
+PARA DESLIGAR: 4-desligar-automatico.bat
+
+IMPORTANTE: o config.ini tem a chave de envio. Não compartilhe este arquivo.

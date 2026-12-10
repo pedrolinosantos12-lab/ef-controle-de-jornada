@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EF Soluções Logísticas · Horas extras</title>
+<meta name="claude:search" content="Painel de horas extras de motoristas por folha de pagamento (26 a 25): acúmulo diário em interjornada, extra 50% e extra 100%, desconto das horas negociadas pagas pelo embarcador Mdias, fechamento das folhas, mapa semanal por embarcador, ranking de motoristas com filtro de datas e calendário mensal de embarcadores por cliente. Filtros com busca e visual de sala de controle em cinza-aço.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sala de controle de transporte, sóbria e direta, números grandes.
+   IDEA: painel de despacho com três telas: folha atual, fechamento, semanas.
+   PICTURE: barras diárias empilhadas + acúmulo; barras por folha; mapa de calor embarcador × semana.
+   COLOUR/TYPE: aço #d5dbe0, preto, branco; séries azul/laranja/verde-água, Mdias em cinza; Inter Tight + Inter.
+   LAYOUT: abas, filtros numa linha, KPIs, gráficos, tabelas. */
+:root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--ink:#0b1b3f;--mut:#56627a;--line:#e1e7f0;--grid:#f1f5fa;--brand:#001f5f;--sky:#0097f7;
+--s50:light-dark(#257de0,#338ced);--s100:light-dark(#f47230,#e76624);--sin:light-dark(#00b894,#00a888);--md:light-dark(#7a8591,#8b96a1);--heat:37,125,224}
+:root[data-theme]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,12px)}
+.card{background:var(--panel);border-radius:12px;padding:16px 18px;border:1px solid var(--line);box-shadow:0 1px 3px rgba(11,27,63,.05)}
+.mut{color:var(--mut)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}.sm{font-size:13px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:16px;border:1px solid var(--line);border-bottom:4px solid var(--sky)}
+.topo .lg-l{display:flex;align-items:center;gap:14px}
+.topo img{height:56px;width:auto;display:block}
+.topo .st{font-size:13px;color:#56627a;text-align:right}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:12px}
+@media(max-width:600px){.topo img{height:42px}.topo .st{display:none}}
+header h1{font-size:clamp(26px,4vw,40px)}
+.tt{display:flex;gap:12px;align-items:center}
+#menu-btn{width:48px;height:48px;flex:none;padding:0;display:grid;place-items:center;background:var(--brand);color:#fff;border:0;border-radius:10px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40}
+nav{position:fixed;z-index:41;top:0;left:0;bottom:0;width:min(300px,85vw);background:var(--panel);padding:20px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:4px 0 30px rgba(0,0,0,.2);transform:translateX(-105%);transition:transform .2s}
+nav.open{transform:none}
+nav .nh{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px;font-family:"Inter Tight",sans-serif;font-size:20px;font-weight:700}
+nav .nh button{width:44px;padding:0}
+nav a{padding:12px 14px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:600;min-height:48px;display:flex;align-items:center;gap:10px}
+nav a:hover{background:var(--grid)}
+nav a[aria-current=page]{background:var(--brand);color:#fff}
+</style>
+<div class="topo">
+  <div class="lg-l"><button id="menu-btn" type="button" aria-label="Abrir menu" aria-controls="tabs" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <img src="logo.webp" alt="EF Soluções Logísticas" width="178" height="56"></div>
+  <div style="display:flex;align-items:center;gap:14px"><div class="st"><b style="color:#001f5f">Controle de Operação</b><br><span id="status"></span></div><button type="button" id="btn-metas" class="mcfg2"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Metas</button></div>
+</div>
+<header>
+  <div><h1 id="titulo">Horas extras</h1><div class="mut" id="sub">Carregando dados da planilha…</div></div>
+</header>
+<div id="ov" hidden></div>
+<nav id="tabs" aria-label="Telas">
+  <div class="nh"><img src="logo.webp" alt="EF Soluções Logísticas" style="height:34px;width:auto"><button id="menu-x" type="button" aria-label="Fechar menu">✕</button></div>
+  <a href="#folha">Folha</a>
+  <a href="#fechamento">Fechamento das folhas</a>
+  <a href="#semanas">Embarcadores por semana</a>
+  <a href="#ranking">Ranking, clientes e calendário</a>
+  <button type="button" id="nav-metas" style="justify-content:flex-start;border:0;background:transparent;font-weight:600;padding:12px 14px">◎ Configurar metas</button>
+</nav>
+
+<style>
+.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:14px;align-items:end}
+.filtros label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+select,button,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 10px;width:100%}
+input[aria-invalid=true]{border-color:var(--s100)}
+select:focus-visible,button:focus-visible,input:focus-visible,tr:focus-visible,.row:focus-visible,a:focus-visible{outline:2px solid var(--s50);outline-offset:2px}
+button{cursor:pointer;font-weight:600}
+#limpar{background:var(--brand);color:#fff;border:0}
+.ativo .dd-btn,.ativo select{border:2px solid var(--s50)}
+.fl{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.dd{position:relative}
+.dd-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font-weight:400}
+.dd-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-pop{position:absolute;z-index:20;top:calc(100% + 4px);left:0;width:max(100%,300px);max-width:calc(100vw - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);color:var(--ink)}
+.dd-s{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--mut)}
+.dd-s input{border:0;min-height:40px;padding:0;background:transparent}.dd-s input:focus-visible{outline:none}
+.dd ul{list-style:none;margin:0;padding:4px;max-height:min(340px,55vh);overflow-y:auto}
+.dd li{padding:10px;border-radius:6px;cursor:pointer;font-size:15px;display:flex;justify-content:space-between;gap:10px}
+.dd li:hover,.dd li.on{background:var(--grid)}.dd li[aria-selected=true]{font-weight:600}
+.dd li .num{color:var(--mut);font-size:13px}
+.dd li.vazio{cursor:default;color:var(--mut)}
+</style>
+<div class="filtros" id="filtros">
+  <label id="l-folha">Folha<select id="f-folha"></select></label>
+  <div class="fl"><span id="lb-mot">Motorista</span><div class="dd" id="f-mot" data-k="mot"><button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lb-mot"><span class="dd-val">Todos</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="dd-pop" hidden><div class="dd-s"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Pesquisar motorista" autocomplete="off" aria-label="Pesquisar motorista"></div><ul role="listbox"></ul></div></div></div>
+  <div class="fl"><span id="lb-emb">Embarcador</span><div class="dd" id="f-emb" data-k="emb"><button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lb-emb"><span class="dd-val">Todos</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="dd-pop" hidden><div class="dd-s"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Pesquisar embarcador" autocomplete="off" aria-label="Pesquisar embarcador"></div><ul role="listbox"></ul></div></div></div>
+  <div class="fl"><span id="lb-cli">Cliente</span><div class="dd" id="f-cli" data-k="cli"><button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lb-cli"><span class="dd-val">Todos</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="dd-pop" hidden><div class="dd-s"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Pesquisar cliente" autocomplete="off" aria-label="Pesquisar cliente"></div><ul role="listbox"></ul></div></div></div>
+  <div class="fl"><span id="lb-dst">Destino</span><div class="dd" id="f-dst" data-k="dst"><button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lb-dst"><span class="dd-val">Todos</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="dd-pop" hidden><div class="dd-s"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino"></div><ul role="listbox"></ul></div></div></div>
+  <label>Tipo<select id="f-tipo"></select></label>
+  <button id="limpar" type="button">Limpar filtros</button>
+</div>
+
+<style>
+.kpis{display:grid;grid-template-columns:1.5fr repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi .v{font-family:"Inter Tight",sans-serif;font-size:clamp(22px,2.6vw,32px);font-weight:700;line-height:1.1}
+.kpi.big{background:var(--brand);color:#fff;box-shadow:inset 0 -4px 0 var(--sky)}.kpi.big .mut{color:inherit;opacity:.75}
+.kpi.big .v{font-size:clamp(32px,4.6vw,50px)}
+.kpi .l{font-size:13px;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.big{grid-column:1/-1}}
+.graf{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:2px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin:6px 0}
+.leg span{display:flex;align-items:center;gap:6px}
+.lg{display:flex;align-items:center;gap:6px;width:auto;min-height:32px;padding:0 8px;font-size:13px;font-weight:500;background:transparent;border:1px solid var(--line)}
+.lg.off{opacity:.4;text-decoration:line-through}
+.chip{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--brand);color:#fff;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.chip button{width:auto;min-height:36px;padding:0 12px;background:var(--panel);color:var(--ink);border:0}
+@media(max-width:900px){.graf{grid-template-columns:minmax(0,1fr)}}
+#tip{position:fixed;pointer-events:none;background:var(--brand);color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;z-index:9;display:none;max-width:280px;line-height:1.45}
+.sec{margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
+th.s{cursor:pointer;user-select:none}th.s:hover{color:var(--ink)}
+td.r,th.r{text-align:right}
+tbody tr.cl{cursor:pointer}tbody tr.cl:hover,tbody tr.sel{background:var(--grid)}
+.bar{display:flex;gap:2px;height:10px;min-width:60px}
+.bar i{display:block;height:100%;border-radius:2px}
+.more{margin-top:10px;min-height:40px;font-size:14px;width:auto;padding:0 16px}
+.head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:flex-end;margin-bottom:6px}
+.head input,.head select{width:auto;min-width:220px}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.tri .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 4px;border-radius:6px;cursor:pointer;font-size:14px}
+.tri .row:hover{background:var(--grid)}
+.tri .row.grp{background:var(--grid)}.tri .row.sub{margin-left:18px;border-left:2px solid var(--line);border-radius:0 6px 6px 0}.tri .row .bar{grid-column:1/-1}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.neg{color:var(--mut)}
+@media(max-width:900px){.tri{grid-template-columns:minmax(0,1fr)}}
+.view[hidden]{display:none}
+</style>
+
+<!-- ===== FOLHA ===== -->
+<section class="view" id="v-folha">
+<div class="kpis" id="kpis"></div>
+<style>
+.proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;margin-bottom:14px}
+.proj .pv{font-family:"Inter Tight",sans-serif;font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1.05;color:var(--brand)}
+.proj .pg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.proj .pg div{background:var(--grid);border-radius:8px;padding:8px 10px}
+.proj .pg b{display:block;font-size:18px;font-family:"Inter Tight",sans-serif}
+.proj .cmp{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--brand);color:#fff;vertical-align:middle}
+@media(max-width:900px){.proj{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.proj .pg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="card proj" id="proj">
+  <div id="proj-txt"></div>
+  <div><div class="leg" id="proj-leg"></div><div class="fig" id="g-proj" style="min-height:260px"><svg></svg></div></div>
+</div>
+<div class="graf">
+  <div class="card"><h2>Extras por dia</h2><div class="mut sm">Passe o mouse para ver os valores do dia · clique para detalhar</div><div class="leg leg3"></div><div class="fig" id="g-dia"><svg></svg></div></div>
+  <div class="card"><h2>Acúmulo na folha</h2><div class="mut sm">Soma corrida desde o dia 26 · clique para ver o dia</div><div class="leg leg3"></div><div class="fig" id="g-acum"><svg></svg></div></div>
+</div>
+<div class="chip" id="chip-dia" hidden></div>
+<div class="card sec">
+  <div class="head"><div><h2>Acúmulo por motorista</h2><div class="mut sm">Clique numa linha para filtrar · clique no cabeçalho para ordenar</div><div class="leg leg4"></div></div>
+  <input id="busca-mot" type="search" placeholder="Buscar motorista na tabela" autocomplete="off" aria-label="Buscar motorista na tabela"></div>
+  <div class="scroll"><table class="stack" id="t-mot"></table></div>
+  <button class="more" id="mais-mot" type="button">Ver todos</button>
+</div>
+<div class="tri">
+  <div class="card"><h2>Por embarcador</h2><div class="mut sm">Responsável pela extra no dia</div><div class="leg leg4s"></div><div id="q-emb"></div></div>
+  <div class="card"><h2>Por cliente</h2><div class="mut sm">Top 12 · clique para filtrar</div><div class="leg leg4s"></div><div id="q-cli"></div></div>
+  <div class="card"><h2>Por destino</h2><div class="mut sm">Top 12 · clique para filtrar</div><div class="leg leg4s"></div><div id="q-dst"></div></div>
+</div>
+<div class="card sec">
+  <div class="head"><div><h2>Lançamentos</h2><div class="mut sm" id="lanc-sub"></div></div></div>
+  <div class="scroll"><table class="stack" id="t-lanc"></table></div>
+  <button class="more" id="mais-lanc" type="button">Mostrar mais</button>
+</div>
+</section>
+
+<!-- ===== FECHAMENTO ===== -->
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px 24px}
+.res ol{margin:6px 0 0;padding-left:22px}.res li{margin:4px 0}.res li>span{display:flex;justify-content:space-between;gap:10px}.res li .nm{flex:1}.res li b{flex:none}
+.var{font-size:13px;font-weight:600}
+</style>
+<section class="view" id="v-fechamento" hidden>
+<div class="card sec"><h2>Horas extras por folha</h2><div class="mut sm">Folha fechada = 26 a 25 completo · barras empilhadas por tipo, traço preto = líquido após Mdias · tracejado vermelho = meta · clique numa folha para ver o resumo</div><div class="leg leg3"></div><div class="fig" id="g-folhas"><svg></svg></div></div>
+<div class="card sec">
+  <h2>Fechamento</h2><div class="mut sm">Clique numa folha para ver o resumo dela</div>
+  <div class="scroll"><table class="stack" id="t-folhas"></table></div>
+</div>
+<div class="card sec" id="resumo"></div>
+</section>
+
+<!-- ===== SEMANAS ===== -->
+<style>
+.heat td.h{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:64px}
+.heat th.w{text-align:right;line-height:1.25}
+.heat th.w small{display:block;font-weight:400}
+.heat tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+.heat tr.grp td{font-weight:600}.heat tr.sub td:first-child{padding-left:28px}
+.expb{width:auto;min-height:36px;border:0;background:transparent;padding:0;font-weight:700;text-align:left}
+.heat .cs{box-shadow:inset 2px 0 var(--ink),inset -2px 0 var(--ink);font-weight:700}
+.heat td:first-child{position:sticky;left:0;background:var(--panel);max-width:220px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px}
+.ctrl label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+</style>
+<section class="view" id="v-semanas" hidden>
+<div class="card sec">
+  <div class="head"><div><h2 id="sem-tit">Andamento por semana</h2><div class="mut sm">Semanas de domingo a sábado (nome da coluna Semana) · clique numa semana para detalhar</div></div>
+  <div class="ctrl"><label>Medida<select id="s-med"><option value="0">Total</option><option value="2">Extra 50%</option><option value="3">Extra 100%</option><option value="1">Interjornada</option></select></label>
+  <label>Período<select id="s-per"><option value="folha">Folha selecionada</option><option value="todas">Todas as folhas</option></select></label></div></div>
+  <div class="leg leg3"></div>
+  <div class="fig" id="g-sem" style="min-height:260px"><svg></svg></div>
+</div>
+<div class="card sec" id="sem-det" hidden></div>
+<div class="card sec">
+  <h2>Embarcador × semana</h2><div class="mut sm">Cor mais forte = mais horas na semana · clique no embarcador para filtrar</div>
+  <div class="scroll"><table class="heat" id="t-heat"></table></div>
+</div>
+</section>
+
+
+<!-- ===== RANKING ===== -->
+<style>
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{width:auto;padding:0 14px;display:flex;align-items:center;gap:8px}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--ink)}
+.rk-ctrl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin-bottom:14px}
+.rk-ctrl label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.rk-ctrl input[type=date]{width:auto}
+.pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.pod .card{display:flex;gap:14px;align-items:center;cursor:pointer}
+.pod .pos{flex:none;font-family:"Inter Tight",sans-serif;font-size:40px;font-weight:700;line-height:1;color:var(--mut)}
+.pod .card:first-child{background:var(--brand);color:#fff}.pod .card.selc{outline:3px solid var(--sky);outline-offset:2px}.pod .card:first-child .mut,.pod .card:first-child .pos{color:inherit;opacity:.8}
+.pod .v{font-family:"Inter Tight",sans-serif;font-size:clamp(22px,2.6vw,30px);font-weight:700}
+.dias{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:14px}
+.dias .top5{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 30px;align-items:start}
+@media(max-width:700px){.dias .top5{grid-template-columns:minmax(0,1fr)}}
+.dias ol{margin:8px 0 0;padding-left:22px}.dias li{margin:6px 0}.dias li span{display:flex;justify-content:space-between;gap:10px}
+.big1{font-family:"Inter Tight",sans-serif;font-size:clamp(28px,4vw,42px);font-weight:700;line-height:1.1}
+@media(max-width:900px){.pod,.dias{grid-template-columns:minmax(0,1fr)}}
+td.pos{font-weight:700;color:var(--mut);width:40px}
+</style>
+<section class="view" id="v-ranking" hidden>
+<div class="card sec">
+  <div class="rk-ctrl">
+    <div><div class="mut sm" style="margin-bottom:3px">Ranking por</div><div class="seg" id="rk-med">
+      <button type="button" data-m="0" aria-pressed="true">Total</button>
+      <button type="button" data-m="1"><i class="dot" style="background:var(--sin)"></i>Interjornada</button>
+      <button type="button" data-m="2"><i class="dot" style="background:var(--s50)"></i>Horas 50%</button>
+      <button type="button" data-m="3"><i class="dot" style="background:var(--s100)"></i>Horas 100%</button></div></div>
+    <label>De<input type="date" id="rk-de"></label>
+    <label>Até<input type="date" id="rk-ate"></label>
+    <button type="button" class="more" id="rk-folha" style="margin:0">Folha inteira</button>
+  </div>
+  <div class="mut sm" id="rk-info"></div>
+</div>
+<div class="pod" id="rk-pod"></div>
+<div class="dias">
+  <div class="card" id="rk-gcard"><div class="head"><div><h2 id="rk-gtit">Horas por dia no período</h2><div class="mut sm">Total de cada dia no topo da barra · passe o mouse para ver · clique num dia para filtrar só ele</div></div><div style="text-align:right"><span class="mut sm">Total no período</span><div class="big1 num" id="rk-tot" style="font-size:clamp(24px,3vw,32px)"></div></div></div><div class="fig" id="g-rk" style="min-height:280px"><svg></svg></div></div>
+  <div class="card"><h2 id="rk-dtit">Dia com maior acúmulo</h2><div id="rk-dia"></div></div>
+</div>
+<div class="card sec">
+  <div class="head"><div><h2 id="rk-tit">Ranking de motoristas</h2><div class="mut sm">Clique num motorista para ver as horas por dia dele no gráfico acima e o calendário abaixo</div></div>
+  <input id="rk-busca" type="search" placeholder="Buscar motorista" autocomplete="off" aria-label="Buscar motorista no ranking"></div>
+  <div class="scroll"><table class="stack" id="t-rk"></table></div>
+  <button class="more" id="rk-mais" type="button">Ver todos</button>
+</div>
+
+<!-- ===== CLIENTES (mesma página) ===== -->
+<style>
+.cli-g{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:10px;margin-bottom:14px;align-items:start}
+.cli-list{max-height:520px;overflow-y:auto;margin-top:8px}
+.cli-list .row,.cm .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 6px;border-radius:6px;cursor:pointer;font-size:14px}
+.cli-list .row:hover,.cm .row:hover{background:var(--grid)}
+.cli-list .row.sel,.cm .row.sel{background:var(--brand);color:#fff}
+.cm .row .bar{grid-column:1/-1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:10px}
+.cal .dw{font-size:12px;color:var(--mut);text-align:center;font-weight:600}
+.cal .d{min-height:92px;border:1px solid var(--line);border-radius:8px;padding:5px;display:flex;flex-direction:column;gap:3px;cursor:pointer;background:var(--panel);text-align:left;font:inherit;color:inherit}
+.cal .d.vz{background:transparent;border-style:dashed;cursor:default;opacity:.5}
+.cal .d.cl{box-shadow:inset 0 0 0 2px var(--ink)}
+.cal .d.sel{background:var(--grid)}
+.cal .n{display:flex;justify-content:space-between;font-size:12px;font-weight:700}
+.cal .n .num{font-weight:600;color:var(--mut)}
+.cal .e{font-size:11.5px;line-height:1.3;padding:3px 5px;border-radius:4px;background:var(--grid);border-left:4px solid;color:var(--ink);overflow-wrap:anywhere}.cal .e b{white-space:nowrap}
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.cal-leg span{display:flex;align-items:center;gap:6px}
+@media(max-width:900px){.cli-g{grid-template-columns:minmax(0,1fr)}.cli-list{max-height:280px}}
+@media(max-width:600px){.cal{gap:2px}.cal .d{min-height:64px;padding:3px}.cal .e{font-size:0;height:6px;padding:0;border-left-width:0;background:var(--c)}.cal .n{flex-direction:column;font-size:11px}}
+</style>
+<h2 style="font-size:24px;margin:26px 0 10px">Clientes e calendário</h2>
+<div class="cli-g">
+  <div class="card"><h2>Clientes</h2><div class="mut sm">Horas extras na folha · clique para ver</div>
+    <div class="dd-s" style="border:1px solid var(--line);border-radius:8px;margin-top:8px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input id="cli-busca" type="search" placeholder="Pesquisar cliente" autocomplete="off" aria-label="Pesquisar cliente"></div>
+    <div class="cli-list" id="cli-list"></div></div>
+  <div>
+    <div class="card sec" id="cli-top"></div>
+    <div class="card sec" id="cli-cal"></div>
+  </div>
+</div>
+<style>
+.esc-ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0}
+.esc-ctrl select,.esc-ctrl input[type=search]{width:auto;min-width:200px}
+.wnav{display:flex;gap:6px;align-items:center}.wnav button{width:44px;padding:0}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.chk input{width:20px;min-height:20px}
+#t-esc{min-width:980px;table-layout:fixed}
+#t-esc th:first-child,#t-esc td:first-child{width:220px;position:sticky;left:0;background:var(--panel);z-index:1}
+#t-esc th:last-child,#t-esc td:last-child{width:72px}
+@media(max-width:600px){#t-esc{min-width:860px}#t-esc th:first-child,#t-esc td:first-child{width:130px;font-size:12px}}
+#t-esc td{vertical-align:top}
+#t-esc th.dh{text-align:left;line-height:1.2}#t-esc th.dh small{display:block;font-weight:400}
+.ec{display:block;font-size:12px;line-height:1.3;padding:4px 6px;margin-bottom:3px;border-radius:5px;background:var(--grid);border-left:4px solid;overflow-wrap:break-word}
+.ec b{display:block;font-variant-numeric:tabular-nums}
+.ec.cli{box-shadow:inset 0 0 0 1.5px var(--brand)}
+#t-esc tr.sel td{background:#eaf4ff}
+</style>
+<div class="card sec" id="esc">
+  <h2>Motoristas × dias da semana</h2>
+  <div class="mut sm">Cada célula mostra os embarcadores que o motorista fez no dia e as horas extras · contorno azul = cliente selecionado acima</div>
+  <div class="esc-ctrl">
+    <div class="wnav"><button type="button" id="esc-prev" aria-label="Semana anterior">‹</button><select id="esc-wk" aria-label="Semana"></select><button type="button" id="esc-next" aria-label="Próxima semana">›</button></div>
+    <label class="chk"><input type="checkbox" id="esc-cli"><span id="esc-cli-l">Só quem atendeu o cliente selecionado</span></label>
+    <input type="search" id="esc-busca" placeholder="Buscar motorista" autocomplete="off" aria-label="Buscar motorista na semana">
+  </div>
+  <div class="cal-leg" id="esc-leg"></div>
+  <div class="scroll" style="margin-top:8px"><table id="t-esc"></table></div>
+  <button class="more" id="esc-mais" type="button">Ver todos</button>
+</div>
+</section>
+<style>
+dialog#dlg-metas{border:0;border-radius:14px;padding:0;width:min(860px,96vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.3);color:var(--ink)}
+dialog#dlg-metas::backdrop{background:rgba(11,27,63,.4)}
+.dh2{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:4px solid var(--sky)}
+#dlg-body{padding:14px 20px;overflow:auto;max-height:calc(90vh - 150px)}
+.dft{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.dft button{width:auto;padding:0 18px}
+.mf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);margin-top:8px}
+.mf.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:600px){.mf.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+table.mt input{min-height:38px;font-size:15px;min-width:90px}
+table.mt td,table.mt th{padding:5px 6px}
+.mbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px 14px;border-radius:10px;padding:12px 14px;margin:10px 0;border:1px solid var(--line)}
+.mbox>div{min-width:0}.mbox .sm{display:block}
+.mbox .pc{display:block;font-size:13px;font-weight:600}
+.mbox .mv{display:block;font-family:"Inter Tight",sans-serif;font-size:clamp(16px,1.6vw,20px);white-space:nowrap}
+.mbox.ok{background:#ecfdf3;border-color:#a6e9c1}.mbox.ok .mv{color:#067647}
+.mbox.bad{background:#fef3f2;border-color:#fecdca}.mbox.bad .mv,.mbox.bad .pc{color:#b42318}.mbox.ok .pc{color:#067647}
+.mbox:not(.ok):not(.bad){display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.okt{color:#067647;font-weight:600}.badt{color:#b42318;font-weight:600}
+@media(max-width:560px){.mbox{grid-template-columns:minmax(0,1fr)}}
+#btn-metas{width:auto;padding:0 14px;display:flex;align-items:center;gap:8px;background:#fff;color:var(--brand);border:1px solid var(--line)}
+</style>
+<dialog id="dlg-metas" aria-labelledby="dlg-t"><div class="dh2"><h2 id="dlg-t">Metas da folha</h2><button type="button" id="dlg-fechar" class="more" style="margin:0;width:44px;padding:0" aria-label="Fechar">✕</button></div>
+<div id="dlg-body"></div><div class="dft"><span class="mut sm" id="dlg-msg" style="margin-right:auto"></span><label id="dlg-pinw" style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)">Senha de metas<input id="dlg-pin" type="password" autocomplete="off" style="width:130px"></label><button type="button" id="dlg-salvar" style="background:var(--brand);color:#fff;border:0">Salvar metas</button></div></dialog>
+<div id="tip"></div>
+<p class="mut sm"><b>EF Soluções Logísticas</b> · Fonte: planilha Controle de jornada, abas Hs. Lotação e Horas Mdias. Folha = dia 26 do mês anterior até dia 25. Horas em h:mm. Horas Mdias = horas negociadas pagas pelo embarcador Mdias, descontadas do total.</p>
+</div>
+
+<style>
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+// ===== CONFIGURAÇÃO DA NUVEM (Supabase) =====
+const SUPA={url:'https://wvwyucpkcbtmxiksfyat.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind2d3l1Y3BrY2J0bXhpa3NmeWF0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5MjA0NDMsImV4cCI6MjExMjQ5NjQ0M30.kay774wCjR2mbkuoUxE1Npl7tkxcr7vqv8E8CnxNAaQ'};
+const NUVEM=/^https:\/\//.test(SUPA.url)&&!/claude|anthropic/.test(location.hostname);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=m=>{const neg=m<0;m=Math.abs(Math.round(m));const h=Math.floor(m/60);return (neg?'−':'')+h.toLocaleString('pt-BR')+':'+String(m%60).padStart(2,'0')};
+const SER=[{k:2,n:'Extra 50%',c:'var(--s50)'},{k:3,n:'Extra 100%',c:'var(--s100)'},{k:1,n:'Interjornada',c:'var(--sin)'}];
+const UNK=new Set(['NÃO ENCONTRADO','NÃO INFORMADO','SEM NOME']);
+const VIEWS=['folha','fechamento','semanas','ranking'];const KS=['mot','emb','cli','dst','tipo'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5};
+let dia='',selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:''},sortMot={c:6,d:-1},limMot=25,limLanc=50,selFolha='',view='folha',motTipo=[],nameIx={};
+const tip=$('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.max(8,e.clientY-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px'}
+const hideTip=()=>tip.style.display='none';
+const legItem=(c,n)=>`<span><i class="dot" style="background:${c}"></i>${n}</span>`;
+const off=new Set(),vis=()=>SER.filter(s=>!off.has(s.k)),vsum=v=>vis().reduce((a,s)=>a+v[s.k],0);
+function drawLegs(){for(const el of document.querySelectorAll('.leg3'))el.innerHTML=SER.map(s=>`<button type="button" class="lg${off.has(s.k)?' off':''}" data-k="${s.k}" aria-pressed="${!off.has(s.k)}"><i class="dot" style="background:${s.c}"></i>${s.n}</button>`).join('')+'<span class="mut">· clique para mostrar/ocultar</span>'}
+drawLegs();
+document.addEventListener('click',e=>{const b=e.target.closest('.lg');if(!b)return;const k=+b.dataset.k;if(off.has(k))off.delete(k);else if(off.size<2)off.add(k);drawLegs();for(const f of Object.values(charts))f()});
+for(const el of document.querySelectorAll('.leg4s'))el.innerHTML=SER.map(s=>legItem(s.c,s.n)).join('');
+for(const el of document.querySelectorAll('.leg4'))el.innerHTML='Cores da barra: '+SER.map(s=>legItem(s.c,s.n)).join('');
+
+const folhaRange=fk=>{const [y,m]=fk.split('-').map(Number);const ini=new Date(y,m-2,26),fim=new Date(y,m-1,25),d=[];for(let x=new Date(ini);x<=fim;x.setDate(x.getDate()+1))d.push(new Date(x));return d};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const br=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const short=f=>D.folhas[f].replace(/\/20(\d\d)/,'/$1');
+
+// ---------- filtros ----------
+const match=(r,ign)=>KS.every(k=>k===ign||F[k]===''||r[COL[k]]==F[k]);
+function rowsFor(folha,ign){return D.rows.filter(r=>(folha==null||r[6]===folha)&&match(r,ign))}
+function mdiasFor(folha){
+  if(F.cli||F.dst)return [];
+  if(F.emb&&!D.emb[F.emb].startsWith('MDIAS'))return [];
+  return D.mdias.filter(x=>(folha==null||x[2]===folha)&&(F.mot===''||x[1]==F.mot)&&(F.tipo===''||motTipo[x[1]]==F.tipo));
+}
+function fillFilters(){
+  const fl=view==='folha'||(view==='semanas'&&$('s-per').value==='folha')?F.folha:null;
+  for(const k of KS){
+    const seen=new Set(rowsFor(fl,k).map(r=>r[COL[k]]));
+    const opts=[...seen].map(i=>[i,D[k][i]]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
+    if(k==='tipo')$('f-tipo').innerHTML='<option value="">Todos</option>'+opts.map(([i,n])=>`<option value="${i}"${String(i)===F.tipo?' selected':''}>${esc(n)}</option>`).join('');
+    else{const h=new Map();for(const r of rowsFor(fl,k))h.set(r[COL[k]],(h.get(r[COL[k]])||0)+r[7]+r[8]+r[9]);ddOpts[k]=opts.map(([i,n])=>[i,n,h.get(i)||0]);const dd=$('f-'+k);dd.querySelector('.dd-val').textContent=F[k]===''?'Todos':D[k][F[k]];if(!dd.querySelector('.dd-pop').hidden)ddList(k)}
+    $('f-'+k).parentElement.classList.toggle('ativo',F[k]!=='');
+  }
+}
+const ddOpts={};let ddOpen=null;
+const norm=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+function ddList(k){const dd=$('f-'+k),q=norm(dd.querySelector('input').value.trim());
+  const it=ddOpts[k].filter(o=>!q||norm(o[1]).includes(q));
+  dd.querySelector('ul').innerHTML=(q?'':`<li role="option" data-v="" aria-selected="${F[k]===''}"><span>Todos</span></li>`)+
+    it.map(([i,n,h])=>`<li role="option" data-v="${i}" aria-selected="${String(i)===F[k]}"><span>${esc(n)}</span><span class="num">${hm(h)}</span></li>`).join('')+
+    (it.length?'':'<li class="vazio">Nada encontrado</li>');
+  const f=dd.querySelector('li[data-v]');if(f)f.classList.add('on')}
+function ddClose(){if(!ddOpen)return;const dd=$('f-'+ddOpen);dd.querySelector('.dd-pop').hidden=true;dd.querySelector('.dd-btn').setAttribute('aria-expanded','false');ddOpen=null}
+function ddPick(k,v){ddClose();if(F[k]!==v){F[k]=v;limMot=25;limLanc=50;render()}}
+for(const dd of document.querySelectorAll('.dd')){const k=dd.dataset.k,inp=dd.querySelector('input');
+  dd.querySelector('.dd-btn').addEventListener('click',()=>{const open=ddOpen===k;ddClose();if(open)return;ddOpen=k;inp.value='';ddList(k);const pop=dd.querySelector('.dd-pop');pop.style.left='0';pop.style.right='auto';pop.hidden=false;if(pop.getBoundingClientRect().right>innerWidth-8){pop.style.left='auto';pop.style.right='0'}dd.querySelector('.dd-btn').setAttribute('aria-expanded','true');inp.focus()});
+  inp.addEventListener('input',()=>ddList(k));
+  inp.addEventListener('keydown',e=>{const ls=[...dd.querySelectorAll('li[data-v]')];let i=ls.findIndex(l=>l.classList.contains('on'));
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();ls[i]?.classList.remove('on');i=Math.max(0,Math.min(ls.length-1,i+(e.key==='ArrowDown'?1:-1)));ls[i]?.classList.add('on');ls[i]?.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(ls[i])ddPick(k,ls[i].dataset.v)}
+    else if(e.key==='Escape'){ddClose();dd.querySelector('.dd-btn').focus()}});
+  dd.querySelector('ul').addEventListener('click',e=>{const li=e.target.closest('li[data-v]');if(li)ddPick(k,li.dataset.v)})}
+document.addEventListener('click',e=>{if(ddOpen&&!e.target.closest('.dd'))ddClose()});
+
+// ---------- agregações ----------
+function agg(rs,col){const m=new Map();for(const r of rs){let a=m.get(r[col]);if(!a)m.set(r[col],a=[r[col],0,0,0,0,0,0]);a[1]+=r[7];a[2]+=r[8];a[3]+=r[9];a[4]+=r[7]+r[8]+r[9]}for(const a of m.values())a[6]=a[4];return [...m.values()]}
+const tot=rs=>{const t=[0,0,0,0];for(const r of rs){t[1]+=r[7];t[2]+=r[8];t[3]+=r[9]}t[0]=t[1]+t[2]+t[3];return t};
+const sumMd=md=>md.reduce((s,x)=>s+x[3],0);
+const barHtml=(a,max)=>`<div class="bar">${SER.map(s=>a[s.k]>0?`<i style="width:${a[s.k]/max*100}%;background:${s.c}"></i>`:'').join('')}</div>`;
+const NM=['','mot','emb','cli','dst'],MDG='MDIAS (todas as unidades)',isMd=e=>D.emb[e].startsWith('MDIAS');
+let expMd=false,expHeat=false;
+function topOf(rs,col,n){let a=agg(rs,col).map(x=>({nm:D[NM[col]][x[0]],t:x[4]}));
+  if(col===2){const md=a.filter(x=>x.nm.startsWith('MDIAS'));if(md.length){a=a.filter(x=>!x.nm.startsWith('MDIAS'));a.push({nm:MDG,t:md.reduce((s,x)=>s+x.t,0)})}}
+  return a.filter(x=>!UNK.has(x.nm)).sort((p,q)=>q.t-p.t).slice(0,n)}
+// agrupa unidades MDIAS numa linha: [key,in,50,100,tot,...] com key='md' e .units
+function groupMd(a){const md=a.filter(x=>isMd(x[0]));if(!md.length)return a;const g=['md',0,0,0,0];for(const x of md)for(const k of [1,2,3,4])g[k]+=x[k];g.units=md.sort((p,q)=>q[4]-p[4]);return [...a.filter(x=>!isMd(x[0])),g]}
+
+// ---------- desenho ----------
+const PAD={l:50,r:10,t:10,b:26};
+function ticks(max){const raw=max/60/4;const st=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s=>s>=raw)||10000;const o=[];for(let v=0;v<=max/60+1e-9;v+=st)o.push(v*60);return o}
+function axes(W,H,max,pt){const ih=H-pt-PAD.b;return ticks(max).filter(v=>v<=max).map(v=>{const y=pt+ih-(v/max)*ih;return `<line x1="${PAD.l}" x2="${W-PAD.r}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${PAD.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mut)">${(v/60).toLocaleString('pt-BR')}h</text>`}).join('')}
+const charts={};
+function chart(id,fn){charts[id]=fn;fn()}
+const ro=new ResizeObserver(()=>{for(const f of Object.values(charts))f()});
+for(const id of ['g-dia','g-acum','g-folhas','g-sem','g-rk','g-proj'])ro.observe($(id));
+// barras empilhadas: items=[{lab,v:[_,in,50,100],tip,mark,click}], sel=índice destacado
+function stacked(id,items,labEvery,sel){const s=$(id).querySelector('svg');const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const iw=W-PAD.l-PAD.r,bw=iw/Math.max(1,items.length),pt=24,ih=H-pt-PAD.b,fmt=bw>=50?hm:bw>=22?(t=>Math.round(t/60)+'h'):null;
+  const max=Math.max(60,...items.map(d=>Math.max(vsum(d.v),d.mark||0,d.meta||0))),g=Math.min(bw*.25,items.length>12?2:Math.max(2,bw*.3));
+  let o=axes(W,H,max,pt)+`<rect class="hov" x="0" y="${pt}" width="${bw}" height="${ih}" rx="4" fill="var(--grid)" style="display:none"/>`;const every=typeof labEvery==='function'?labEvery(W,bw):1;
+  items.forEach((d,i)=>{let y=pt+ih;const x=PAD.l+i*bw+g/2,w=Math.max(1,bw-g),dim=sel!=null&&sel!==i?' opacity=".3"':'';
+    for(const sr of vis()){const v=d.v[sr.k];if(!v)continue;const h=v/max*ih;y-=h;o+=`<rect x="${x}" y="${y+(h>3?1:0)}" width="${w}" height="${Math.max(.5,h-(h>3?1:0))}" rx="${Math.min(3,w/3)}" fill="${sr.c}"${dim}/>`}
+    if(d.meta&&!off.size){const my=pt+ih-d.meta/max*ih;o+=`<line x1="${x-4}" x2="${x+w+4}" y1="${my}" y2="${my}" stroke="#d92d20" stroke-width="2" stroke-dasharray="5 3"${dim}/>`}
+    if(d.mark!=null&&d.mark>0&&!off.size){const my=pt+ih-d.mark/max*ih;o+=`<line x1="${x-1}" x2="${x+w+1}" y1="${my}" y2="${my}" stroke="var(--ink)" stroke-width="2"${dim}/>`}
+    const t=vsum(d.v);
+    if(t>0){const cx=x+w/2,ty=Math.min(y,d.mark!=null&&!off.size?pt+ih-d.mark/max*ih:y)-4,wt=sel===i?700:600;
+      if(fmt)o+=`<text x="${cx}" y="${ty}" text-anchor="middle" font-size="${bw<30?9.5:bw<40?10.5:12}" font-weight="${wt}" fill="var(--ink)"${dim}>${fmt(t)}</text>`}
+    if(i%every===0||sel===i)o+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="${sel===i?'var(--ink)':'var(--mut)'}" font-weight="${sel===i?700:400}">${esc(typeof d.lab==='function'?d.lab(bw):d.lab)}</text>`;
+    o+=`<rect class="hit" data-i="${i}" x="${PAD.l+i*bw}" y="${pt}" width="${bw}" height="${ih}" fill="transparent" style="cursor:${d.click?'pointer':'default'}"/>`});
+  s.innerHTML=o;
+  const hov=s.querySelector('.hov');
+  s.onmousemove=e=>{const t=e.target.closest('.hit');if(!t){hov.style.display='none';return hideTip()}hov.setAttribute('x',t.getAttribute('x'));hov.style.display='';showTip(e,items[+t.dataset.i].tip+(items[+t.dataset.i].click?'<br><span style="opacity:.7">Clique para detalhar</span>':''))};
+  s.onmouseleave=()=>{hov.style.display='none';hideTip()};s.onclick=e=>{const t=e.target.closest('.hit');hideTip();if(t&&items[+t.dataset.i].click)items[+t.dataset.i].click()}}
+function drawCum(cum,n,sel,onPick){const s=$('g-acum').querySelector('svg');const W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const pt=30,last=cum.at(-1),max=Math.max(60,...vis().map(sr=>last?.[sr.k]||0))*1.08,ih=H-pt-PAD.b,iw=W-PAD.l-PAD.r-70,X=i=>PAD.l+(n<2?0:i/(n-1)*iw),Y=v=>pt+ih-v/max*ih;
+  let o=axes(W,H,max,pt)+`<text x="${X(0)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">26</text><text x="${X(n-1)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">25</text>`;
+  if(last)o+=`<text x="${PAD.l}" y="16" font-size="13" fill="var(--mut)">Total até ${br(last[0])}: <tspan font-weight="700" fill="var(--ink)">${hm(vsum(last))}</tspan></text>`;
+  const ends=[];
+  for(const sr of vis()){if(!cum.length)break;o+=`<polyline fill="none" stroke="${sr.c}" stroke-width="2" stroke-linejoin="round" points="${cum.map((c,i)=>X(i)+','+Y(c[sr.k])).join(' ')}"/>`;ends.push({y:Y(last[sr.k]),x:X(cum.length-1),t:hm(last[sr.k]),c:sr.c})}
+  ends.sort((a,b)=>a.y-b.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<14)ends[i].y=ends[i-1].y+14;
+  for(const e of ends)o+=`<circle cx="${e.x}" cy="${e.y}" r="4" fill="${e.c}" stroke="var(--panel)" stroke-width="2"/><text x="${e.x+8}" y="${e.y+4}" font-size="12" font-weight="600" fill="var(--ink)">${e.t}</text>`;
+  if(sel!=null&&cum[sel]){const c=cum[sel];o+=`<line x1="${X(sel)}" x2="${X(sel)}" y1="${pt}" y2="${pt+ih}" stroke="var(--ink)" stroke-width="1.5"/>`;for(const sr of vis())o+=`<circle cx="${X(sel)}" cy="${Y(c[sr.k])}" r="4" fill="${sr.c}" stroke="var(--panel)" stroke-width="2"/>`;
+    o+=`<text x="${Math.min(X(sel)+6,W-120)}" y="${pt+ih-8}" font-size="12" font-weight="700" fill="var(--ink)" stroke="var(--panel)" stroke-width="4" paint-order="stroke">${br(c[0])}: ${hm(vsum(c))}</text>`}
+  o+=`<line id="xh" y1="${pt}" y2="${pt+ih}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><rect x="${PAD.l}" y="${pt}" width="${iw}" height="${ih}" fill="transparent" style="cursor:pointer"/>`;
+  s.innerHTML=o;
+  const idxAt=e=>{const r=s.getBoundingClientRect();return Math.max(0,Math.min(cum.length-1,Math.round((e.clientX-r.left-PAD.l)/iw*(n-1))))};
+  s.onmousemove=e=>{if(!cum.length)return;const i=idxAt(e),c=cum[i],xh=s.querySelector('#xh');xh.setAttribute('x1',X(i));xh.setAttribute('x2',X(i));xh.style.display='';
+    showTip(e,`<b>Até ${br(c[0])}</b><br>`+vis().map(sr=>`${sr.n}: <b>${hm(c[sr.k])}</b>`).join('<br>')+`<br>Total: <b>${hm(vsum(c))}</b><br><span style="opacity:.7">Clique para ver o dia</span>`)};
+  s.onmouseleave=()=>{hideTip();const xh=s.querySelector('#xh');if(xh)xh.style.display='none'};
+  s.onclick=e=>{if(cum.length){hideTip();onPick(cum[idxAt(e)][0])}}}
+
+// ---------- tela: folha ----------
+function renderFolha(){
+  let rs=rowsFor(F.folha),md=mdiasFor(F.folha),tm=sumMd(md);const rsAllF=rs;const dias=folhaRange(F.folha),t=tot(rs),liq=t[0]-tm;
+  $('titulo').textContent='Horas extras · Folha '+D.folhas[F.folha];
+  $('sub').textContent=`Período ${br(iso(dias[0]))}/${dias[0].getFullYear()} a ${br(iso(dias.at(-1)))}/${dias.at(-1).getFullYear()}`;
+  const nm=new Set(rs.map(r=>r[1])).size,last=rs.reduce((m,r)=>r[0]>m?r[0]:m,'');
+  $('kpis').innerHTML=`<div class="card kpi big"><div class="l mut">Total líquido na folha</div><div class="v num">${hm(liq)}</div><div class="mut sm">Bruto ${hm(t[0])} − Mdias ${hm(tm)} · ${nm} motorista${nm==1?'':'s'}${last?' · último lançamento '+br(last):''}</div></div>`+
+    SER.map(s=>`<div class="card kpi"><div class="l mut"><i class="dot" style="background:${s.c}"></i>${s.n}</div><div class="v num">${hm(t[s.k])}</div><div class="mut sm">${t[0]?Math.round(t[s.k]/t[0]*100):0}% do bruto</div></div>`).join('')+
+    `<div class="card kpi"><div class="l mut"><i class="dot" style="background:var(--md)"></i>Horas Mdias</div><div class="v num">${hm(-tm)}</div><div class="mut sm">${md.length} registro${md.length==1?'':'s'} · pagas pela Mdias</div></div>`;
+  const idx=new Map(dias.map((d,i)=>[iso(d),i])),daily=dias.map(d=>[iso(d),0,0,0]);
+  for(const r of rs){const i=idx.get(r[0]);if(i!=null){daily[i][1]+=r[7];daily[i][2]+=r[8];daily[i][3]+=r[9]}}
+  const lastI=last?idx.get(last):-1,cum=[];let c=[0,0,0,0];daily.forEach((d,i)=>{c=[d[0],c[1]+d[1],c[2]+d[2],c[3]+d[3]];if(i<=lastI)cum.push(c)});
+  if(dia&&!idx.has(dia))dia='';
+  const pick=d=>{dia=dia===d?'':d;limMot=25;limLanc=50;renderFolha();if(dia)$('chip-dia').scrollIntoView({behavior:'smooth',block:'nearest'})};
+  chart('g-dia',()=>stacked('g-dia',daily.map((d,i)=>({lab:d[0].slice(8,10),v:d,click:vsum(d)?()=>pick(d[0]):null,tip:`<b>${br(d[0])}</b><br>`+vis().map(sr=>`${sr.n}: <b>${hm(d[sr.k])}</b>`).join('<br>')+`<br>Total do dia: <b>${hm(vsum(d))}</b>`+(cum[i]?`<br>Acumulado: <b>${hm(vsum(cum[i]))}</b>`:'')})),(W,bw)=>W<520?7:(bw<16?3:1),dia?idx.get(dia):null));
+  chart('g-acum',()=>drawCum(cum,dias.length,dia?idx.get(dia):null,d=>pick(d)));
+  renderProj(rsAllF,dias,tm);
+  const rsAll=rs,mdAll=md;
+  if(dia){rs=rs.filter(r=>r[0]===dia);md=md.filter(x=>x[0]===dia);const td=tot(rs);
+    $('chip-dia').hidden=false;$('chip-dia').innerHTML=`<span>Mostrando só o dia <b>${br(dia)}</b> nas tabelas abaixo: <b class="num">${hm(td[0])}</b> (${SER.map(sr=>sr.n+' '+hm(td[sr.k])).join(' · ')})</span><button type="button" id="x-dia">Ver a folha toda</button>`;$('x-dia').onclick=()=>pick(dia)}
+  else $('chip-dia').hidden=true;
+  tm=sumMd(md);
+  // motoristas
+  const mdm=new Map();for(const x of md)mdm.set(x[1],(mdm.get(x[1])||0)+x[3]);
+  const mots=agg(rs,1);for(const a of mots){a[5]=mdm.get(a[0])||0;a[6]=a[4]-a[5];mdm.delete(a[0])}
+  for(const [m,v] of mdm)mots.push([m,0,0,0,0,v,-v]);
+  const q=$('busca-mot').value.trim().toUpperCase();
+  const list=mots.filter(a=>!q||D.mot[a[0]].includes(q)),sc=sortMot.c;
+  list.sort((a,b)=>sc===0?D.mot[a[0]].localeCompare(D.mot[b[0]],'pt-BR')*-sortMot.d:(a[sc]-b[sc])*sortMot.d);
+  const mx=Math.max(1,...mots.map(a=>a[4])),ar=i=>sortMot.c===i?(sortMot.d<0?' ▾':' ▴'):'';
+  const th=(c,n,r=1)=>`<th class="${r?'r ':''}s" data-c="${c}">${n}${ar(c)}</th>`;
+  $('t-mot').innerHTML=`<thead><tr>${th(0,'Motorista',0)}${th(2,'Extra 50%')}${th(3,'Extra 100%')}${th(1,'Interjornada')}${th(4,'Bruto')}${th(5,'Mdias (−)')}${th(6,'Líquido')}<th style="width:18%">Composição do bruto</th></tr></thead><tbody>`+
+    list.slice(0,limMot).map(a=>`<tr class="cl${String(a[0])===F.mot?' sel':''}" tabindex="0" data-m="${a[0]}"><td>${esc(D.mot[a[0]])}</td><td class="r num">${hm(a[2])}</td><td class="r num">${hm(a[3])}</td><td class="r num">${hm(a[1])}</td><td class="r num">${hm(a[4])}</td><td class="r num neg">${a[5]?hm(-a[5]):'—'}</td><td class="r num"><b>${hm(a[6])}</b></td><td>${barHtml(a,mx)}</td></tr>`).join('')+
+    (list.length?'':`<tr><td colspan="8" class="mut">${q?'Nenhum motorista com esse nome.':'Sem horas extras para esses filtros.'}</td></tr>`)+'</tbody>';
+  $('mais-mot').style.display=list.length>limMot?'':'none';$('mais-mot').textContent=`Ver todos (${list.length})`;
+  for(const [k,col,n] of [['emb',2,99],['cli',3,12],['dst',4,12]]){
+    let a=agg(rs,col);if(k==='emb')a=groupMd(a);a.sort((x,y)=>y[4]-x[4]);const m=Math.max(1,...a.map(x=>x[4]));
+    const rowH=(x,sub)=>`<div class="row${sub?' sub':''}" tabindex="0" data-k="${k}" data-v="${x[0]}" title="${esc(D[k][x[0]])}"><span class="nm">${esc(D[k][x[0]])}</span><span class="num"><b>${hm(x[4])}</b></span>${barHtml(x,m)}</div>`;
+    $('q-'+k).innerHTML=(a.slice(0,n).map(x=>x[0]==='md'?`<div class="row grp" tabindex="0" role="button" aria-expanded="${expMd}" data-g="1"><span class="nm">${expMd?'▾':'▸'} ${MDG}</span><span class="num"><b>${hm(x[4])}</b></span>${barHtml(x,m)}<span class="mut sm" style="grid-column:1/-1">${x.units.length} unidade${x.units.length>1?'s':''} · clique para ${expMd?'agrupar':'ver por unidade'}</span></div>`+(expMd?x.units.map(u=>rowH(u,1)).join(''):''):rowH(x)).join('')+(a.length>n?`<div class="mut sm" style="padding:6px 4px">+ ${a.length-n} outros</div>`:'')+(k==='emb'&&tm?`<div class="mut sm" style="padding:6px 4px;border-top:1px solid var(--line);margin-top:6px">Horas Mdias negociadas (pagas pela Mdias): <b class="num">${hm(-tm)}</b></div>`:''))||'<p class="mut">Sem dados.</p>';
+  }
+  const ls=[...rs].sort((a,b)=>b[0].localeCompare(a[0])||(b[7]+b[8]+b[9])-(a[7]+a[8]+a[9]));
+  $('lanc-sub').textContent=`${ls.length.toLocaleString('pt-BR')} lançamentos, do mais recente para o mais antigo`;
+  $('t-lanc').innerHTML=`<thead><tr><th>Data</th><th>Motorista</th><th>Embarcador</th><th>Cliente</th><th>Destino</th><th class="r">50%</th><th class="r">100%</th><th class="r">Interj.</th><th class="r">Total</th></tr></thead><tbody>`+
+    ls.slice(0,limLanc).map(r=>`<tr><td class="num">${br(r[0])}</td><td>${esc(D.mot[r[1]])}</td><td>${esc(D.emb[r[2]])}</td><td>${esc(D.cli[r[3]])}</td><td>${esc(D.dst[r[4]])}</td><td class="r num">${hm(r[8])}</td><td class="r num">${hm(r[9])}</td><td class="r num">${hm(r[7])}</td><td class="r num"><b>${hm(r[7]+r[8]+r[9])}</b></td></tr>`).join('')+'</tbody>';
+  $('mais-lanc').style.display=ls.length>limLanc?'':'none';
+}
+
+
+// ---------- metas ----------
+const METAS0={modo:'reducao',red:10,base:'liq',fixo:{t:null,1:null,2:null,3:null},folhas:{}};
+let METAS=JSON.parse(JSON.stringify(METAS0)),metaDb=null,metaRef=null,metaSrc='local';
+try{const x=JSON.parse(localStorage.getItem('ef-metas')||'null');if(x)METAS=Object.assign(METAS,x)}catch(e){}
+const semFiltro=()=>KS.every(k=>F[k]==='');
+function folhaReal(f){const t=[0,0,0,0];for(const r of D.rows)if(r[6]===f){t[1]+=r[7];t[2]+=r[8];t[3]+=r[9]}t[0]=t[1]+t[2]+t[3];const md=D.mdias.filter(x=>x[2]===f).reduce((a,x)=>a+x[3],0);return {t,md,liq:t[0]-md}}
+// meta em minutos: {t (comparado com base), 1,2,3}
+function metaOf(f){const o=METAS.folhas[f]||{},keys=Object.keys(D.folhas).sort(),p=keys[keys.indexOf(f)-1];let b={t:null,1:null,2:null,3:null};
+  if(METAS.modo==='reducao'&&p){const r=folhaReal(p),k=1-(+METAS.red||0)/100;b={t:Math.round((METAS.base==='liq'?r.liq:r.t[0])*k),1:Math.round(r.t[1]*k),2:Math.round(r.t[2]*k),3:Math.round(r.t[3]*k)}}
+  else if(METAS.modo==='fixo')b={...METAS.fixo};
+  const m={};for(const k of ['t',1,2,3])m[k]=o[k]!=null&&o[k]!==''?o[k]:b[k];m.prev=p;return m}
+const baseN=()=>METAS.base==='liq'?'líquido':'bruto';
+async function metasNuvem(){try{const r=await fetch(SUPA.url+'/rest/v1/metas?id=eq.1&select=config',{headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key}});const j=await r.json();
+  metaSrc='nuvem';if(j[0]&&j[0].config&&Object.keys(j[0].config).length){METAS=Object.assign(JSON.parse(JSON.stringify(METAS0)),j[0].config);try{localStorage.setItem('ef-metas',JSON.stringify(METAS))}catch(e){}if(D)render()}}catch(e){}}
+if(NUVEM)metasNuvem();
+else (async()=>{try{metaDb=await claude.use('db')}catch(e){metaDb=null}if(!metaDb)return;metaRef=metaDb.doc('metas/config');
+  metaRef.onSnapshot(sn=>{if(sn.exists){METAS=Object.assign(JSON.parse(JSON.stringify(METAS0)),sn.data());metaSrc='db';try{localStorage.setItem('ef-metas',JSON.stringify(METAS))}catch(e){}if(D)render()}else metaSrc='db'},()=>{})})();
+async function salvarMetas(m,pin){
+  if(NUVEM){try{const r=await fetch(SUPA.url+'/functions/v1/salvar-metas',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA.key,Authorization:'Bearer '+SUPA.key},body:JSON.stringify({pin,config:m})});
+      if(r.status===403)return {erro:'Senha de metas incorreta.'};if(!r.ok)return {erro:'Não foi possível salvar agora. Tente de novo.'}}catch(e){return {erro:'Sem conexão. Tente de novo.'}}
+    METAS=m;try{localStorage.setItem('ef-metas',JSON.stringify(m))}catch(e){}return 'Metas salvas para todos.'}
+  METAS=m;try{localStorage.setItem('ef-metas',JSON.stringify(m))}catch(e){}
+  if(metaRef){try{await metaRef.set(JSON.parse(JSON.stringify(m)));return 'Metas salvas para todos os dispositivos.'}catch(e){return 'Salvo só neste aparelho (sem permissão para gravar no servidor).'}}
+  return 'Salvo neste aparelho.'}
+const pH=v=>{v=String(v||'').trim().replace(',','.');if(!v)return null;if(v.includes(':')){const [h,m]=v.split(':');return (+h||0)*60+(+m||0)}const n=parseFloat(v);return isNaN(n)?null:Math.round(n*60)};
+const fH=m=>m==null?'':hm(m);
+
+// ---------- projeção (perfil por dia da semana) ----------
+function dailyOf(f,flt){const m=new Map();for(const r of D.rows)if(r[6]===f&&flt(r)){let x=m.get(r[0]);if(!x)m.set(r[0],x=[0,0,0,0]);x[1]+=r[7];x[2]+=r[8];x[3]+=r[9]}return m}
+function projetar(f,el,flt){
+  const dias=folhaRange(f).map(iso),n=dias.length,keys=Object.keys(D.folhas).sort(),i=keys.indexOf(f),H=keys.slice(Math.max(0,i-3),i);
+  const cur=dailyOf(f,flt),wd=d=>new Date(d+'T12:00').getDay();
+  const prof=[...Array(7)].map(()=>[0,0,0,0]),cnt=Array(7).fill(0);
+  for(const h of H){const m=dailyOf(h,flt);for(const d of folhaRange(h).map(iso)){const w=wd(d),x=m.get(d)||[0,0,0,0];cnt[w]++;for(const k of [1,2,3])prof[w][k]+=x[k]}}
+  for(let w=0;w<7;w++)if(cnt[w])for(const k of [1,2,3])prof[w][k]/=cnt[w];
+  const real=[0,0,0,0],exp=[0,0,0,0];for(const d of dias.slice(0,el)){const x=cur.get(d)||[0,0,0,0];for(const k of [1,2,3]){real[k]+=x[k];exp[k]+=prof[wd(d)][k]}}
+  const wgt=Math.min(.85,Math.max(.3,el/14)),ratio=[0,1,2,3].map(k=>k&&exp[k]>0?wgt*real[k]/exp[k]+(1-wgt):1);
+  const temH=H.length&&cnt.some(c=>c);
+  const est=dias.map((d,j)=>{if(j<el){const x=cur.get(d)||[0,0,0,0];return [0,x[1],x[2],x[3]]}
+    return [0,...[1,2,3].map(k=>temH?prof[wd(d)][k]*ratio[k]:(el?real[k]/el:0))]});
+  for(const e of est)e[0]=e[1]+e[2]+e[3];
+  const pj=[0,0,0,0];for(const e of est)for(const k of [0,1,2,3])pj[k]+=e[k];
+  return {dias,est,pj,real:[real[1]+real[2]+real[3],real[1],real[2],real[3]],metodo:temH?`perfil de cada dia da semana das últimas ${H.length} folha${H.length>1?'s':''}, ajustado ao ritmo atual`:'média diária da folha'}}
+function erroHist(f,el,flt){const keys=Object.keys(D.folhas).sort(),i=keys.indexOf(f),errs=[];
+  for(const h of keys.slice(Math.max(1,i-4),i)){const n=folhaRange(h).length,p=projetar(h,Math.min(el,n),flt),a=p.est.reduce((s,e,j)=>s,0);const act=[...dailyOf(h,flt).values()].reduce((s,x)=>s+x[1]+x[2]+x[3],0);if(act>0)errs.push(Math.abs(p.pj[0]-act)/act)}
+  return errs.length?{e:errs.reduce((a,b)=>a+b,0)/errs.length,n:errs.length}:null}
+
+function renderProj(rs,dias,tmd){
+  const fim=iso(dias.at(-1)),n=dias.length;
+  const ultimo=D.rows.reduce((m,r)=>r[6]===F.folha&&r[0]>m?r[0]:m,'');
+  const el=ultimo?dias.findIndex(d=>iso(d)===ultimo)+1:0,rest=n-el,fechada=rest<=0;
+  const flt=r=>match(r),P=projetar(F.folha,el,flt),t=tot(rs),pj=P.pj,er=fechada?null:erroHist(F.folha,el,flt);
+  const keys=Object.keys(D.folhas).sort(),ant=keys[keys.indexOf(F.folha)-1],antT=ant?tot(rowsFor(ant))[0]:0;
+  const pct=(a,b)=>b?`${a>=b?'+':''}${Math.round((a/b-1)*100)}%`:'—';
+  // meta
+  const M=metaOf(F.folha),useM=semFiltro()&&M.t!=null,liqF=x=>METAS.base==='liq'?x-tmd:x;
+  const finalCmp=liqF(fechada?t[0]:pj[0]),diff=useM?finalCmp-M.t:0,ok=useM&&diff<=0;
+  const faltaMeta=useM&&!fechada?(M.t+(METAS.base==='liq'?tmd:0)-t[0]):0,ritmoMeta=useM&&rest>0?faltaMeta/rest:0,ritmoProj=rest>0?(pj[0]-t[0])/rest:0;
+  const metaBox=!semFiltro()?`<div class="mbox"><span class="mut sm">Meta vale para a folha inteira. Limpe os filtros para comparar.</span></div>`:M.t==null?`<div class="mbox"><span class="mut sm">Sem meta definida para esta folha.</span> <button type="button" class="more mcfg" style="margin:0;min-height:32px">Configurar metas</button></div>`:
+    `<div class="mbox ${ok?'ok':'bad'}"><div><span class="sm">Meta (${baseN()})</span><b class="num mv">${hm(M.t)}</b></div>
+      <div><span class="sm">${fechada?'Resultado':'Projeção'} ${baseN()}</span><b class="num mv">${hm(finalCmp)}</b></div>
+      <div><span class="sm">${ok?'Abaixo da meta':'Acima da meta'}</span><b class="num mv">${ok?'✓ ':'✗ '}${hm(Math.abs(diff))}</b><span class="pc">${pct(finalCmp,M.t)} ${ok?'abaixo':'acima'}</span></div>
+      ${!fechada?`<div style="grid-column:1/-1" class="sm">${faltaMeta<=0?'<b>A meta já foi ultrapassada.</b> Qualquer hora a mais aumenta o estouro.':`Para bater a meta, a média dos ${rest} dias restantes precisa ficar em até <b class="num">${hm(ritmoMeta)}/dia</b>. O ritmo projetado é <b class="num">${hm(ritmoProj)}/dia</b>${ritmoProj>ritmoMeta?` — precisa reduzir <b>${Math.round((1-ritmoMeta/ritmoProj)*100)}%</b>.`:' — dentro da meta.'}`}</div>`:''}</div>`;
+  const faixa=er?Math.round(pj[0]*er.e):0;
+  $('proj-txt').innerHTML=fechada?`<h2>Folha fechada em ${br(fim)}</h2><div class="mut sm">Total final da folha ${esc(D.folhas[F.folha])}</div><div class="pv num" style="margin-top:10px">${hm(t[0])}</div>
+      <div class="pg">${SER.map(sr=>`<div><span class="mut sm">${sr.n}</span><b class="num">${hm(t[sr.k])}</b></div>`).join('')}</div>${metaBox}
+      <div class="cmp"><span>Líquido (após Mdias): <b class="num">${hm(t[0]-tmd)}</b></span>${ant?`<span>Vs ${esc(D.folhas[ant])} (${hm(antT)}): <b>${pct(t[0],antT)}</b></span>`:''}</div>`
+    :`<h2>Fechamento previsto em ${br(fim)} <span class="badge">projeção</span></h2><div class="mut sm">${el} de ${n} dias lançados (até ${br(ultimo)}) · ${rest} dias projetados por ${P.metodo}</div>
+      <div class="pv num" style="margin-top:10px">${hm(pj[0])}</div>
+      <div class="mut sm">${er?`Faixa provável: <b class="num" style="color:var(--ink)">${hm(pj[0]-faixa)} a ${hm(pj[0]+faixa)}</b> · erro médio de ${(er.e*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}% testando o método em ${er.n} folhas anteriores no mesmo ponto`:'Sem histórico suficiente para medir a precisão'}</div>
+      <div class="mut sm">Hoje: <b class="num" style="color:var(--ink)">${hm(t[0])}</b> · faltam ~<b class="num" style="color:var(--ink)">${hm(pj[0]-t[0])}</b> · líquido previsto <b class="num" style="color:var(--ink)">${hm(pj[0]-tmd)}</b></div>
+      <div class="pg">${SER.map(sr=>`<div><span class="mut sm"><i class="dot" style="background:${sr.c}"></i> ${sr.n}</span><b class="num">${hm(pj[sr.k])}</b>${useM&&M[sr.k]!=null?`<span class="sm ${pj[sr.k]<=M[sr.k]?'okt':'badt'}">meta ${hm(M[sr.k])} ${pj[sr.k]<=M[sr.k]?'✓':'✗'}</span>`:''}</div>`).join('')}</div>
+      ${metaBox}
+      ${ant?`<div class="cmp"><span>Vs fechamento de ${esc(D.folhas[ant])} (${hm(antT)}): <b>${pct(pj[0],antT)}</b></span></div>`:''}`;
+  for(const b of document.querySelectorAll('.mcfg'))b.onclick=abrirMetas;
+  $('proj-leg').innerHTML=legItem('var(--brand)','Realizado')+legItem('var(--sky)','Projeção')+(ant?legItem('#a8b3c4','Folha anterior ('+esc(short(ant))+')'):'')+(useM?legItem('#d92d20','Meta'):'');
+  let c=0;const cum=P.est.map(e=>c+=e[0]);
+  let antS=[];if(ant){const am=dailyOf(ant,flt);let a=0;antS=folhaRange(ant).map(d=>a+=(x=>x?x[1]+x[2]+x[3]:0)(am.get(iso(d))))}
+  const metaBruto=useM?M.t+(METAS.base==='liq'?tmd:0):null;
+  chart('g-proj',()=>{const s=$('g-proj').querySelector('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const pt=16,ih=H-pt-PAD.b,iw=W-PAD.l-PAD.r-64;
+    const max=Math.max(60,pj[0]+faixa,antS.at(-1)||0,t[0],metaBruto||0)*1.06,X=i=>PAD.l+i/(n-1)*iw,Y=v=>pt+ih-v/max*ih;
+    let o=axes(W,H,max,pt)+[0,Math.floor((n-1)/2),n-1].map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${br(iso(dias[i]))}</text>`).join('');
+    if(metaBruto)o+=`<line x1="${PAD.l}" x2="${X(n-1)}" y1="${Y(metaBruto)}" y2="${Y(metaBruto)}" stroke="#d92d20" stroke-width="1.5" stroke-dasharray="8 4"/><text x="${PAD.l+4}" y="${Y(metaBruto)-5}" font-size="11" font-weight="700" fill="#d92d20">Meta ${hm(metaBruto)}${METAS.base==='liq'?' (bruto equiv.)':''}</text>`;
+    if(antS.length)o+=`<polyline fill="none" stroke="#a8b3c4" stroke-width="2" stroke-dasharray="2 3" points="${antS.slice(0,n).map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+    if(!fechada&&el){if(faixa)o+=`<path d="M${X(el-1)},${Y(cum[el-1])} L${X(n-1)},${Y(pj[0]+faixa)} L${X(n-1)},${Y(pj[0]-faixa)} Z" fill="var(--sky)" opacity=".12"/>`;
+      o+=`<polyline fill="none" stroke="var(--sky)" stroke-width="2.5" stroke-dasharray="6 5" points="${cum.slice(el-1).map((v,i)=>X(el-1+i)+','+Y(v)).join(' ')}"/><circle cx="${X(n-1)}" cy="${Y(pj[0])}" r="5" fill="var(--sky)" stroke="#fff" stroke-width="2"/><text x="${X(n-1)+8}" y="${Y(pj[0])+4}" font-size="12" font-weight="700" fill="var(--sky)">${hm(pj[0])}</text>`}
+    if(el)o+=`<polyline fill="none" stroke="var(--brand)" stroke-width="2.5" points="${cum.slice(0,el).map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><circle cx="${X(el-1)}" cy="${Y(t[0])}" r="5" fill="var(--brand)" stroke="#fff" stroke-width="2"/><text x="${X(el-1)}" y="${Y(t[0])-10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--brand)" stroke="#fff" stroke-width="4" paint-order="stroke">${hm(t[0])}</text>`;
+    o+=`<line id="pxh" y1="${pt}" y2="${pt+ih}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/>`;
+    s.innerHTML=o;
+    s.onmousemove=e=>{const r=s.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-PAD.l)/iw*(n-1)))),x=s.querySelector('#pxh');x.setAttribute('x1',X(i));x.setAttribute('x2',X(i));x.style.display='';
+      const d=new Date(iso(dias[i])+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'});
+      showTip(e,`<b>${br(iso(dias[i]))} (${d})</b><br>`+(i<el?`Realizado no dia: <b>${hm(P.est[i][0])}</b><br>Acumulado: <b>${hm(cum[i])}</b>`:`Previsto no dia: <b>${hm(P.est[i][0])}</b><br>Acumulado previsto: <b>${hm(cum[i])}</b>`)+(antS[i]!=null?`<br>Folha anterior no dia ${i+1}: ${hm(antS[i])}`:'')+(metaBruto?`<br>Meta: ${hm(metaBruto)}`:''))};
+    s.onmouseleave=()=>{hideTip();const x=s.querySelector('#pxh');if(x)x.style.display='none'}});
+}
+
+// ---------- tela de metas ----------
+function abrirMetas(){const m=JSON.parse(JSON.stringify(METAS)),keys=Object.keys(D.folhas).sort(),at=folhaAtual();
+  const nx=(()=>{let [y,mm]=keys.at(-1).split('-').map(Number);mm++;if(mm>12){mm=1;y++}return `${y}-${String(mm).padStart(2,'0')}`})();
+  const lista=[...keys,nx].reverse(),nome=f=>D.folhas[f]||(['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][+f.slice(5)-1]+'/'+f.slice(0,4));
+  const dlg=$('dlg-metas');
+  const draw=()=>{const tmp=METAS;METAS=m;
+    $('dlg-body').innerHTML=`<div class="mf"><label>Comparar a meta total com<select id="m-base"><option value="liq"${m.base==='liq'?' selected':''}>Total líquido (sem horas Mdias)</option><option value="bruto"${m.base==='bruto'?' selected':''}>Total bruto</option></select></label></div>
+      <h3 class="sm" style="margin:14px 0 6px">Meta padrão de cada folha</h3>
+      <div class="seg" id="m-modo"><button type="button" data-v="reducao" aria-pressed="${m.modo==='reducao'}">Reduzir % da folha anterior</button><button type="button" data-v="fixo" aria-pressed="${m.modo==='fixo'}">Valor fixo em horas</button><button type="button" data-v="nenhuma" aria-pressed="${m.modo==='nenhuma'}">Sem meta padrão</button></div>
+      ${m.modo==='reducao'?`<div class="mf"><label>Reduzir quanto em relação à folha anterior?<span style="display:flex;align-items:center;gap:8px"><input id="m-red" type="number" min="0" max="90" step="1" value="${m.red}" style="width:110px"> %</span></label></div>`:''}
+      ${m.modo==='fixo'?`<div class="mf g4">${[['t','Total'],[2,'Extra 50%'],[3,'Extra 100%'],[1,'Interjornada']].map(([k,n])=>`<label>${n} (h)<input data-fx="${k}" inputmode="decimal" placeholder="ex.: 5000" value="${fH(m.fixo[k])}"></label>`).join('')}</div>`:''}
+      <h3 class="sm" style="margin:16px 0 4px">Meta específica por folha <span class="mut">(opcional · vazio = usa a padrão)</span></h3>
+      <div class="scroll"><table class="mt"><thead><tr><th>Folha</th><th class="r">Real ${baseN()}</th><th>Total (h)</th><th>Extra 50%</th><th>Extra 100%</th><th>Interjornada</th></tr></thead><tbody>${lista.map(f=>{const o=m.folhas[f]||{},pd=(()=>{const sv=m.folhas[f];delete m.folhas[f];const r=metaOf(f);if(sv)m.folhas[f]=sv;return r})(),r=D.folhas[f]?folhaReal(f):null;
+        return `<tr><td><b>${esc(nome(f))}</b>${f===at?' <span class="mut sm">atual</span>':''}</td><td class="r num">${r?hm(METAS.base==='liq'?r.liq:r.t[0]):'—'}</td>${['t',2,3,1].map(k=>`<td><input data-f="${f}" data-k="${k}" inputmode="decimal" placeholder="${pd[k]!=null?hm(pd[k]):'—'}" value="${fH(o[k])}" aria-label="Meta ${k} ${esc(nome(f))}"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>
+      <p class="mut sm">Digite em horas, como 5200, 5200,5 ou 5200:30. O cinza mostra a meta padrão que será usada.</p>`;
+    METAS=tmp;
+    $('m-base').onchange=e=>{m.base=e.target.value;draw()};
+    $('m-modo').onclick=e=>{const b=e.target.closest('button');if(b){m.modo=b.dataset.v;draw()}};
+    if($('m-red'))$('m-red').onchange=e=>{m.red=Math.max(0,Math.min(90,+e.target.value||0));draw()};
+    for(const i of dlg.querySelectorAll('[data-fx]'))i.onchange=()=>{m.fixo[i.dataset.fx]=pH(i.value);draw()};
+    for(const i of dlg.querySelectorAll('[data-f]'))i.onchange=()=>{const f=i.dataset.f;m.folhas[f]=m.folhas[f]||{};const v=pH(i.value);if(v==null)delete m.folhas[f][i.dataset.k];else m.folhas[f][i.dataset.k]=v;if(!Object.keys(m.folhas[f]).length)delete m.folhas[f]};
+  };
+  draw();$('dlg-msg').textContent=NUVEM?'':metaSrc==='db'?'As metas ficam salvas para todos que abrem o relatório.':'';
+  $('dlg-pinw').style.display=NUVEM?'':'none';$('dlg-pin').value='';
+  $('dlg-salvar').onclick=async()=>{for(const i of $('dlg-body').querySelectorAll('input'))i.dispatchEvent(new Event('change'));
+    if(NUVEM&&!$('dlg-pin').value.trim()){$('dlg-msg').textContent='Digite a senha de metas para salvar.';$('dlg-pin').focus();return}
+    $('dlg-msg').textContent='Salvando…';const msg=await salvarMetas(m,$('dlg-pin').value.trim());
+    if(msg&&msg.erro){$('dlg-msg').textContent=msg.erro;return}$('dlg-msg').textContent=msg;render();setTimeout(()=>dlg.close(),900)};
+  $('dlg-fechar').onclick=()=>dlg.close();
+  dlg.showModal();
+}
+
+// ---------- tela: fechamento ----------
+function folhaStats(f){const rs=rowsFor(f),t=tot(rs),md=sumMd(mdiasFor(f));return {f,rs,t,md,liq:t[0]-md,nm:new Set(rs.map(r=>r[1])).size}}
+function renderFech(){
+  const atual=folhaAtual(),keys=Object.keys(D.folhas).sort(),st=keys.map(folhaStats);
+  $('titulo').textContent='Fechamento das folhas';$('sub').textContent=`${keys.length} folhas · ${D.folhas[keys[0]]} a ${D.folhas[keys.at(-1)]}`;
+  if(!D.folhas[selFolha])selFolha=keys.filter(k=>k!==atual).at(-1)||keys.at(-1);
+  chart('g-folhas',()=>stacked('g-folhas',st.map(s=>({lab:bw=>(bw<52?short(s.f).slice(0,3):bw<84?short(s.f).slice(0,3)+short(s.f).slice(-3):short(s.f))+(s.f===atual?'*':''),v:s.t,mark:s.liq,meta:semFiltro()?(m=>m.t==null?null:m.t+(METAS.base==='liq'?s.md:0))(metaOf(s.f)):null,click:()=>{selFolha=s.f;renderFech();$('resumo').scrollIntoView({behavior:'smooth',block:'start'})},
+    tip:`<b>${esc(D.folhas[s.f])}${s.f===atual?' (em andamento)':''}</b><br>`+SER.map(sr=>`${sr.n}: <b>${hm(s.t[sr.k])}</b>`).join('<br>')+`<br>Bruto: <b>${hm(s.t[0])}</b><br>Mdias: <b>${hm(-s.md)}</b><br>Líquido: <b>${hm(s.liq)}</b>`})),null,keys.indexOf(selFolha)));
+  const top=(rs,col)=>{const a=topOf(rs,col,1)[0];return a?`${esc(a.nm)} <span class="mut num">${hm(a.t)}</span>`:'—'};
+  $('t-folhas').innerHTML=`<thead><tr><th>Folha</th><th class="r">Extra 50%</th><th class="r">Extra 100%</th><th class="r">Interj.</th><th class="r">Bruto</th><th class="r">Mdias (−)</th><th class="r">Líquido</th><th class="r">Var.</th><th class="r">Meta</th><th>Resultado</th><th>Top motorista</th><th>Top cliente</th><th>Top embarcador</th></tr></thead><tbody>`+
+    st.slice().reverse().map((s,i,arr)=>{const p=arr[i+1];const v=p&&p.liq?Math.round((s.liq/p.liq-1)*100):null;
+      return `<tr class="cl${s.f===selFolha?' sel':''}" tabindex="0" data-f="${s.f}"><td><b>${esc(D.folhas[s.f])}</b>${s.f===atual?' <span class="mut sm">em andamento</span>':''}</td><td class="r num">${hm(s.t[2])}</td><td class="r num">${hm(s.t[3])}</td><td class="r num">${hm(s.t[1])}</td><td class="r num">${hm(s.t[0])}</td><td class="r num neg">${s.md?hm(-s.md):'—'}</td><td class="r num"><b>${hm(s.liq)}</b></td><td class="r num">${v==null||s.f===atual?'—':(v>0?'+':'')+v+'%'}</td>${(()=>{const M=metaOf(s.f);if(!semFiltro()||M.t==null)return '<td class="r mut">—</td><td class="mut">—</td>';const val=METAS.base==='liq'?s.liq:s.t[0],ok=val<=M.t;return `<td class="r num">${hm(M.t)}</td><td class="${ok?'okt':'badt'}">${s.f===atual?'<span class="mut">—</span>':(ok?'✓ dentro ':'✗ acima ')+(s.f===atual?'':Math.abs(Math.round((val/M.t-1)*100))+'%')}</td>`})()}<td>${top(s.rs,1)}</td><td>${top(s.rs,3)}</td><td>${top(s.rs,2)}</td></tr>`}).join('')+'</tbody>';
+  if(!D.folhas[selFolha])selFolha=keys.filter(k=>k!==atual).at(-1)||keys.at(-1);
+  const i=keys.indexOf(selFolha),s=st[i],p=st[i-1];
+  const pv=(a,b)=>b?`<span class="var">${a>=b?'▲':'▼'} ${Math.abs(Math.round((a/b-1)*100))}% vs ${esc(short(p.f))}</span>`:'';
+  const lst=(col,n=5)=>{const a=topOf(s.rs,col,n);return a.length?'<ol>'+a.map(x=>`<li><span><span class="nm" title="${esc(x.nm)}">${esc(x.nm)}</span><b class="num">${hm(x.t)}</b></span></li>`).join('')+'</ol>':'<p class="mut">Sem dados.</p>'};
+  $('resumo').innerHTML=`<div class="head"><div><h2>Resumo · ${esc(D.folhas[s.f])}${s.f===atual?' (em andamento)':''}</h2><div class="mut sm">Líquido <b class="num">${hm(s.liq)}</b> ${p?pv(s.liq,p.liq):''} · bruto ${hm(s.t[0])} · Mdias ${hm(-s.md)} · ${s.nm} motoristas</div><div class="mut sm">${SER.map(sr=>`${sr.n} <b class="num">${hm(s.t[sr.k])}</b>`).join(' · ')}</div></div>
+    <button class="more" id="abrir-folha" type="button">Abrir esta folha</button></div>
+    <div class="res"><div><h3 class="sm">Top motoristas</h3>${lst(1)}</div><div><h3 class="sm">Top clientes</h3>${lst(3)}</div><div><h3 class="sm">Top embarcadores</h3>${lst(2)}</div><div><h3 class="sm">Top destinos</h3>${lst(4)}</div></div>
+    <p class="mut sm">Tops em horas brutas, sem contar "Não encontrado" e "Não informado".</p>`;
+  $('abrir-folha').onclick=()=>{F.folha=selFolha;location.hash='folha'};
+}
+
+// ---------- tela: semanas ----------
+function renderSem(){
+  const per=$('s-per').value,med=+$('s-med').value,rs=rowsFor(per==='folha'?F.folha:null);
+  const val=r=>med===0?r[7]+r[8]+r[9]:r[[0,7,8,9][med]];
+  const wk=[...new Set(rs.map(r=>r[10]))].sort();
+  const lab=w=>`${D.weeks[w]||''}`,rng=w=>{const ds=rs.filter(r=>r[10]===w).map(r=>r[0]);const a=ds.reduce((m,x)=>x<m?x:m,ds[0]),b=ds.reduce((m,x)=>x>m?x:m,ds[0]);return br(a)+'–'+br(b)};
+  const rngs=new Map(wk.map(w=>[w,rng(w)]));
+  const medN=['Total','Interjornada','Extra 50%','Extra 100%'][med];
+  $('titulo').textContent='Embarcadores por semana';$('sub').textContent=(per==='folha'?'Folha '+D.folhas[F.folha]:'Todas as folhas')+' · '+medN;
+  $('sem-tit').textContent='Total por semana · '+medN;
+  const wt=wk.map(w=>{const t=[0,0,0,0];for(const r of rs)if(r[10]===w){t[1]+=r[7];t[2]+=r[8];t[3]+=r[9]}if(med){for(const k of [1,2,3])if(k!==med)t[k]=0}return t});
+  if(selWk&&!wk.includes(selWk))selWk='';
+  chart('g-sem',()=>stacked('g-sem',wk.map((w,i)=>({lab:rngs.get(w).slice(0,5),v:wt[i],click:()=>{selWk=selWk===w?'':w;renderSem()},tip:`<b>${esc(lab(w))} · ${rngs.get(w)}</b><br>`+SER.filter(sr=>wt[i][sr.k]).map(sr=>`${sr.n}: <b>${hm(wt[i][sr.k])}</b>`).join('<br>')+`<br>Total: <b>${hm(wt[i][1]+wt[i][2]+wt[i][3])}</b>`})),(W,bw)=>bw<44?Math.ceil(44/bw):1,selWk?wk.indexOf(selWk):null));
+  const det=$('sem-det');
+  if(selWk){const rw=rs.filter(r=>r[10]===selWk),t=tot(rw);
+    const lst=(col,n=5)=>{const a=topOf(rw,col,n);return a.length?'<ol>'+a.map(x=>`<li><span><span class="nm" title="${esc(x.nm)}">${esc(x.nm)}</span><b class="num">${hm(x.t)}</b></span></li>`).join('')+'</ol>':'<p class="mut">Sem dados.</p>'};
+    det.hidden=false;det.innerHTML=`<div class="head"><div><h2>${esc(lab(selWk))} · ${rngs.get(selWk)}</h2><div class="mut sm">Total <b class="num">${hm(t[0])}</b> · ${SER.map(sr=>`${sr.n} <b class="num">${hm(t[sr.k])}</b>`).join(' · ')}</div></div><button class="more" type="button" id="x-sem">Fechar</button></div>
+      <div class="res"><div><h3 class="sm">Top embarcadores</h3>${lst(2)}</div><div><h3 class="sm">Top motoristas</h3>${lst(1)}</div><div><h3 class="sm">Top clientes</h3>${lst(3)}</div><div><h3 class="sm">Top destinos</h3>${lst(4)}</div></div>`;
+    $('x-sem').onclick=()=>{selWk='';renderSem()}}
+  else det.hidden=true;
+  const m=new Map();for(const r of rs){let a=m.get(r[2]);if(!a)m.set(r[2],a={t:0,w:new Map()});const v=val(r);a.t+=v;a.w.set(r[10],(a.w.get(r[10])||0)+v)}
+  let embs=[...m.entries()].filter(([,a])=>a.t>0).sort((a,b)=>b[1].t-a[1].t);
+  const mdu=embs.filter(([e])=>isMd(e));
+  if(mdu.length){const g={t:0,w:new Map(),units:mdu};for(const [,a] of mdu){g.t+=a.t;for(const [w,v] of a.w)g.w.set(w,(g.w.get(w)||0)+v)}embs=[...embs.filter(([e])=>!isMd(e)),['md',g]].sort((a,b)=>b[1].t-a[1].t)}
+  const mx=Math.max(1,...embs.flatMap(([,a])=>[...a.w.values()]));
+  const cell=(v,cs)=>{const c=cs?' cs':'';if(!v)return `<td class="h mut${c}">—</td>`;const a=.08+.72*(v/mx);return `<td class="h${c}" style="background:rgba(var(--heat),${a.toFixed(2)});${a>.5?'color:#fff;':''}">${hm(v)}</td>`};
+  $('t-heat').innerHTML=`<thead><tr><th>Embarcador</th>${wk.map(w=>`<th class="w${w===selWk?' cs':''}">${esc(lab(w))}<small>${rngs.get(w)}</small></th>`).join('')}<th class="r">Total</th></tr></thead><tbody>`+
+    embs.map(([e,a])=>{const tr=(e,a,sub)=>`<tr${sub?' class="sub"':''}><td><a href="#folha" class="emb" data-v="${e}" style="color:inherit">${esc(D.emb[e])}</a></td>${wk.map(w=>cell(a.w.get(w),w===selWk)).join('')}<td class="h"><b>${hm(a.t)}</b></td></tr>`;
+      return e==='md'?`<tr class="grp"><td><button type="button" class="expb" aria-expanded="${expHeat}">${expHeat?'▾':'▸'} ${MDG}<small class="mut"> · ${a.units.length} unid.</small></button></td>${wk.map(w=>cell(a.w.get(w),w===selWk)).join('')}<td class="h"><b>${hm(a.t)}</b></td></tr>`+(expHeat?a.units.map(([u,ua])=>tr(u,ua,1)).join(''):''):tr(e,a)}).join('')+
+    `<tr class="tot"><td>Total</td>${wk.map((w,i)=>`<td class="h">${hm(wt[i][1]+wt[i][2]+wt[i][3])}</td>`).join('')}<td class="h">${hm(embs.reduce((s,[,a])=>s+a.t,0))}</td></tr></tbody>`;
+  if(!embs.length)$('t-heat').innerHTML='<tr><td class="mut">Sem dados para esses filtros.</td></tr>';
+}
+
+
+// ---------- tela: ranking ----------
+let rkMed=0,rkDe='',rkAte='',rkFolha='',rkLim=30,rkDiaSel='',rkMot=null;
+const MEDN=['Total','Interjornada','Horas 50%','Horas 100%'],MEDC=['var(--ink)','var(--sin)','var(--s50)','var(--s100)'];
+const mval=(r,m)=>m===0?r[7]+r[8]+r[9]:r[6+m];
+function renderRank(){
+  if(rkFolha!==F.folha){const d=folhaRange(F.folha);rkDe=iso(d[0]);rkAte=iso(d.at(-1));rkFolha=F.folha;rkDiaSel=''}
+  $('rk-de').value=rkDe;$('rk-ate').value=rkAte;
+  for(const b of document.querySelectorAll('#rk-med button'))b.setAttribute('aria-pressed',+b.dataset.m===rkMed);
+  const de=rkDiaSel||rkDe,ate=rkDiaSel||rkAte;
+  const rs=D.rows.filter(r=>r[0]>=de&&r[0]<=ate&&match(r)),v=r=>mval(r,rkMed);
+  $('titulo').textContent='Ranking de motoristas';
+  $('sub').textContent=`${MEDN[rkMed]} · ${rkDiaSel?'dia '+br(rkDiaSel):br(rkDe)+'/'+rkDe.slice(0,4)+' a '+br(rkAte)+'/'+rkAte.slice(0,4)}`;
+  // por motorista
+  const m=new Map();for(const r of rs){const x=v(r);if(!x)continue;let a=m.get(r[1]);if(!a)m.set(r[1],a={id:r[1],t:0,dias:new Map(),c:[0,0,0,0]});a.t+=x;a.c[1]+=r[7];a.c[2]+=r[8];a.c[3]+=r[9];a.dias.set(r[0],(a.dias.get(r[0])||0)+x)}
+  const all=[...m.values()].sort((a,b)=>b.t-a.t),tot=all.reduce((s,a)=>s+a.t,0);
+  for(const a of all){let bd='',bv=0;for(const [d,x] of a.dias)if(x>bv){bv=x;bd=d}a.bd=bd;a.bv=bv}
+  $('rk-info').innerHTML=`<b class="num">${all.length}</b> motoristas com ${MEDN[rkMed].toLowerCase()} no período · soma <b class="num">${hm(tot)}</b>${rkDiaSel?` · <button type="button" class="more" id="rk-xdia" style="margin:0 0 0 6px;min-height:32px">Voltar ao período</button>`:''}`;
+  if(rkDiaSel)$('rk-xdia').onclick=()=>{rkDiaSel='';renderRank()};
+  $('rk-pod').innerHTML=all.slice(0,3).map((a,i)=>`<div class="card${a.id===rkMot?' selc':''}" tabindex="0" data-m="${a.id}"><div class="pos">${i+1}º</div><div style="min-width:0"><div class="nm" style="font-weight:600">${esc(D.mot[a.id])}</div><div class="v num">${hm(a.t)}</div><div class="mut sm">${esc(D.tipo[motTipo[a.id]]||'')} · ${a.dias.size} dia${a.dias.size>1?'s':''} · maior dia ${br(a.bd)} (${hm(a.bv)})</div></div></div>`).join('')||'<div class="card mut">Sem horas nesse período.</div>';
+  // por dia
+  const days=[];for(let d=rkDe;d<=rkAte;d=addDays(d,1))days.push(d);
+  const dm=new Map(days.map(d=>[d,[d,0,0,0]]));for(const r of D.rows)if(r[0]>=rkDe&&r[0]<=rkAte&&match(r)&&(rkMot==null||r[1]===rkMot)){const x=dm.get(r[0]);if(x){x[1]+=r[7];x[2]+=r[8];x[3]+=r[9]}}
+  const dv=x=>rkMed===0?x[1]+x[2]+x[3]:x[rkMed];
+  const onlyM=x=>rkMed===0?x:[x[0],rkMed===1?x[1]:0,rkMed===2?x[2]:0,rkMed===3?x[3]:0];
+  const dl=[...dm.values()];
+  chart('g-rk',()=>stacked('g-rk',dl.map(x=>({lab:x[0].slice(8,10),v:onlyM(x),click:dv(x)?()=>{rkDiaSel=rkDiaSel===x[0]?'':x[0];renderRank()}:null,tip:`<b>${br(x[0])}</b><br>${MEDN[rkMed]}: <b>${hm(dv(x))}</b>`+(rkMed===0?'<br>'+SER.map(sr=>`${sr.n}: ${hm(x[sr.k])}`).join('<br>'):'')})),(W,bw)=>bw<22?Math.ceil(22/bw):1,rkDiaSel?days.indexOf(rkDiaSel):null));
+  $('rk-gtit').innerHTML=rkMot==null?'Horas por dia no período':`Horas por dia · ${esc(D.mot[rkMot])} <button type="button" class="more" id="rk-xm" style="margin:0 0 0 8px;min-height:32px;font-size:13px">✕ Todos os motoristas</button>`;
+  if(rkMot!=null)$('rk-xm').onclick=()=>{rkMot=null;renderRank()};
+  $('rk-dtit').textContent=rkMot==null?'Dia com maior acúmulo':'Dia com maior acúmulo · '+D.mot[rkMot];
+  const td=dl.filter(x=>dv(x)>0).sort((a,b)=>dv(b)-dv(a));$('rk-tot').textContent=hm(dl.reduce((a,x)=>a+dv(x),0));
+  if(td.length){const b=td[0],dd=new Date(b[0]+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'});
+    const bm=D.rows.filter(r=>r[0]===b[0]&&match(r)&&v(r)&&(rkMot==null||r[1]===rkMot)).sort((p,q)=>v(q)-v(p))[0];
+    $('rk-dia').innerHTML=`<div class="top5"><div><div class="big1 num">${br(b[0])}</div><div class="mut">${dd} · <b class="num" style="color:var(--ink)">${hm(dv(b))}</b> de ${MEDN[rkMed].toLowerCase()}</div>${bm?`<div class="mut sm">Maior do dia: ${esc(D.mot[bm[1]])} (${hm(v(bm))})</div>`:''}
+</div><div><h3 class="sm" style="margin:0">Top 5 dias</h3><ol>${td.slice(0,5).map(x=>`<li><span><span>${br(x[0])} <span class="mut sm">${new Date(x[0]+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'})}</span></span><b class="num">${hm(dv(x))}</b></span></li>`).join('')}</ol></div></div>`}
+  else $('rk-dia').innerHTML='<p class="mut">Sem horas nesse período.</p>';
+  // tabela
+  const q=norm($('rk-busca').value.trim()),list=all.map((a,i)=>({...a,pos:i+1})).filter(a=>!q||norm(D.mot[a.id]).includes(q)),mx=Math.max(1,all[0]?.t||1);
+  $('rk-tit').textContent='Ranking · '+MEDN[rkMed];
+  $('t-rk').innerHTML=`<thead><tr><th>#</th><th>Motorista</th><th>Tipo</th><th class="r">${MEDN[rkMed]}</th><th class="r">% do total</th><th class="r">Dias</th><th>Maior dia</th><th style="width:20%">${rkMed===0?'Composição':'Barra'}</th></tr></thead><tbody>`+
+    list.slice(0,rkLim).map(a=>`<tr class="cl${a.id===rkMot?' sel':''}" tabindex="0" data-m="${a.id}"><td class="pos">${a.pos}º</td><td>${esc(D.mot[a.id])}</td><td>${esc(D.tipo[motTipo[a.id]]||'')}</td><td class="r num"><b>${hm(a.t)}</b></td><td class="r num">${tot?(a.t/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):0}%</td><td class="r num">${a.dias.size}</td><td class="num">${br(a.bd)} · ${hm(a.bv)}</td><td>${rkMed===0?barHtml([0,a.c[1],a.c[2],a.c[3]],mx):`<div class="bar"><i style="width:${a.t/mx*100}%;background:${MEDC[rkMed]}"></i></div>`}</td></tr>`).join('')+
+    (list.length?'':'<tr><td colspan="8" class="mut">Nenhum motorista.</td></tr>')+'</tbody>';
+  $('rk-mais').style.display=list.length>rkLim?'':'none';$('rk-mais').textContent=`Ver todos (${list.length})`;
+  renderCli();renderEsc();
+}
+
+// ---------- tela: clientes ----------
+let cliSel=null,cliMot=null,cliDia='';
+const ECOL=['#257de0','#f47230','#00a888','#d28e05','#e24d8b','#008a17','#6a4ce2','#ec4647'];
+let embCol=new Map(),embColF='';
+const ekey=n=>n.startsWith('MDIAS')?'MDIAS':n;
+function colOf(n){if(embColF!==F.folha){const t=new Map();for(const r of D.rows)if(r[6]===F.folha){const k=ekey(D.emb[r[2]]);t.set(k,(t.get(k)||0)+r[7]+r[8]+r[9])}
+  embCol=new Map([...t.entries()].filter(([k])=>!UNK.has(k)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k],i)=>[k,ECOL[i]]));embColF=F.folha}
+  return embCol.get(ekey(n))||'#8a94a6'}
+function renderCli(){
+  const rs=rowsFor(F.folha,'cli'),dias=folhaRange(F.folha);
+  const cs=agg(rs,3).sort((a,b)=>b[4]-a[4]);
+  if(F.cli!=='')cliSel=+F.cli;
+  if(cliSel==null||!cs.some(a=>a[0]===cliSel)){cliSel=(cs.find(a=>!UNK.has(D.cli[a[0]]))||cs[0]||[null])[0];cliMot=null}
+  const q=norm($('cli-busca').value.trim());
+  $('cli-list').innerHTML=cs.filter(a=>!q||norm(D.cli[a[0]]).includes(q)).map(a=>`<div class="row${a[0]===cliSel?' sel':''}" tabindex="0" data-c="${a[0]}"><span class="nm" title="${esc(D.cli[a[0]])}">${esc(D.cli[a[0]])}</span><b class="num">${hm(a[4])}</b></div>`).join('')||'<p class="mut">Nenhum cliente.</p>';
+  {const L=$('cli-list'),sel=L.querySelector('.sel');if(sel&&(sel.offsetTop<L.scrollTop||sel.offsetTop>L.scrollTop+L.clientHeight-40))L.scrollTop=sel.offsetTop-L.offsetTop-60}
+  if(cliSel==null){$('cli-top').innerHTML='<p class="mut">Sem dados nessa folha.</p>';$('cli-cal').innerHTML='';return}
+  const rc=rs.filter(r=>r[3]===cliSel),ms=agg(rc,1).sort((a,b)=>b[4]-a[4]),tc=tot(rc);
+  if(cliMot==null||!ms.some(a=>a[0]===cliMot)){cliMot=ms[0]?.[0];cliDia=''}
+  const mx=Math.max(1,ms[0]?.[4]||1);
+  $('cli-top').innerHTML=`<h2>${esc(D.cli[cliSel])}</h2><div class="mut sm">${hm(tc[0])} de extra na folha · ${SER.map(sr=>`${sr.n} ${hm(tc[sr.k])}`).join(' · ')} · ${ms.length} motorista${ms.length>1?'s':''}</div>
+    ${ms[0]?`<div style="margin:12px 0 6px"><span class="mut sm">Motorista que mais fez extra neste cliente</span><div class="big1" style="font-size:clamp(22px,3vw,30px)">${esc(D.mot[ms[0][0]])} <span class="num">${hm(ms[0][4])}</span></div></div>`:''}
+    <div class="leg">${SER.map(sr=>legItem(sr.c,sr.n)).join('')}</div>
+    <div class="cm">${ms.slice(0,10).map((a,i)=>`<div class="row${a[0]===cliMot?' sel':''}" tabindex="0" data-m="${a[0]}"><span class="nm">${i+1}º ${esc(D.mot[a[0]])}</span><b class="num">${hm(a[4])}</b>${barHtml(a,mx)}</div>`).join('')}${ms.length>10?`<div class="mut sm" style="padding:6px">+ ${ms.length-10} motoristas</div>`:''}</div>`;
+  // calendário do motorista (todos os embarcadores no mês)
+  const rm=rowsFor(F.folha,'cli').filter(r=>r[1]===cliMot),key=e=>isMd(e)?'MDIAS':D.emb[e];
+  const et=new Map();for(const r of rm){const k=key(r[2]);et.set(k,(et.get(k)||0)+r[7]+r[8]+r[9])}
+  const eo=[...et.entries()].sort((a,b)=>b[1]-a[1]);
+  const byD=new Map();for(const r of rm){let a=byD.get(r[0]);if(!a)byD.set(r[0],a={t:0,e:new Map(),cl:false,rows:[]});const h=r[7]+r[8]+r[9];a.t+=h;a.e.set(D.emb[r[2]],(a.e.get(D.emb[r[2]])||0)+h);if(r[3]===cliSel)a.cl=true;a.rows.push(r)}
+  const lead=dias[0].getDay(),tm=rm.reduce((s,r)=>s+r[7]+r[8]+r[9],0);
+  let cal=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<div class="dw">${d}</div>`).join('')+'<div class="d vz"></div>'.repeat(lead);
+  for(const d of dias){const k=iso(d),a=byD.get(k);
+    cal+=a?`<button type="button" class="d${a.cl?' cl':''}${k===cliDia?' sel':''}" data-d="${k}" title="${br(k)} · ${hm(a.t)}"><span class="n"><span>${d.getDate()}</span><span class="num">${hm(a.t)}</span></span>${[...a.e.entries()].sort((x,y)=>y[1]-x[1]).map(([e,h])=>`<span class="e" style="border-left-color:${colOf(e)};--c:${colOf(e)}" title="${esc(e)} · ${hm(h)}">${esc(e)} <b>${hm(h)}</b></span>`).join('')}</button>`:`<div class="d vz"><span class="n"><span>${d.getDate()}</span></span></div>`}
+  let det='';
+  if(cliDia&&byD.get(cliDia))det=`<h3 class="sm" style="margin:14px 0 4px">${br(cliDia)} · lançamentos</h3><div class="scroll"><table class="stack"><thead><tr><th>Embarcador</th><th>Cliente</th><th>Destino</th><th class="r">50%</th><th class="r">100%</th><th class="r">Interj.</th><th class="r">Total</th></tr></thead><tbody>${byD.get(cliDia).rows.map(r=>`<tr><td>${esc(D.emb[r[2]])}</td><td>${esc(D.cli[r[3]])}</td><td>${esc(D.dst[r[4]])}</td><td class="r num">${hm(r[8])}</td><td class="r num">${hm(r[9])}</td><td class="r num">${hm(r[7])}</td><td class="r num"><b>${hm(r[7]+r[8]+r[9])}</b></td></tr>`).join('')}</tbody></table></div>`;
+  $('cli-cal').innerHTML=cliMot==null?'<p class="mut">Sem motoristas.</p>':`<div class="head"><div><h2>Mês de ${esc(D.mot[cliMot])}</h2><div class="mut sm">Folha ${esc(D.folhas[F.folha])} · ${hm(tm)} de extra no mês · ${byD.size} dias · contorno escuro = dia com ${esc(D.cli[cliSel])} · clique num dia para ver os lançamentos</div></div></div>
+    <div class="cal-leg">${eo.map(([k,h])=>`<span><i class="dot" style="background:${colOf(k)}"></i>${esc(k)} <b class="num">${hm(h)}</b></span>`).join('')}</div>
+    <div class="cal">${cal}</div>${det}`;
+}
+const isMdN=n=>n.startsWith('MDIAS');
+// ---------- escala semanal ----------
+let escWk='',escLim=40,escFolha='';
+function renderEsc(){
+  const dias=folhaRange(F.folha).map(iso),wks=[];
+  for(const d of dias){const k=addDays(d,-new Date(d+'T12:00').getDay());let w=wks.at(-1);if(!w||w.k!==k)wks.push(w={k,d:[]});w.d.push(d)}
+  if(escFolha!==F.folha||!wks.some(w=>w.k===escWk)){const cnt=new Map();for(const r of D.rows)if(r[6]===F.folha){const w=wks.find(w=>w.d.includes(r[0]));if(w){if(!cnt.has(w.k))cnt.set(w.k,new Set());cnt.get(w.k).add(r[0])}}
+      const withD=wks.filter(w=>cnt.has(w.k));escWk=([...withD].reverse().find(w=>cnt.get(w.k).size>=3)||withD.at(-1)||wks[0]).k;escFolha=F.folha}
+  const wi=wks.findIndex(w=>w.k===escWk),wk=wks[wi];
+  $('esc-wk').innerHTML=wks.map(w=>`<option value="${w.k}"${w.k===escWk?' selected':''}>${esc(D.weeks[w.k]||'Semana')} · ${br(w.d[0])} a ${br(w.d.at(-1))}</option>`).join('');
+  $('esc-prev').disabled=wi<=0;$('esc-next').disabled=wi>=wks.length-1;
+  $('esc-cli-l').textContent=cliSel!=null?'Só quem atendeu '+D.cli[cliSel]:'Só quem atendeu o cliente selecionado';
+  const set=new Set(wk.d),rs=rowsFor(F.folha,'cli').filter(r=>set.has(r[0]));
+  const m=new Map();for(const r of rs){let a=m.get(r[1]);if(!a)m.set(r[1],a={id:r[1],t:0,cl:false,d:new Map()});const h=r[7]+r[8]+r[9];a.t+=h;if(r[3]===cliSel)a.cl=true;let dd=a.d.get(r[0]);if(!dd)a.d.set(r[0],dd=new Map());const e=D.emb[r[2]];let x=dd.get(e);if(!x)dd.set(e,x={h:0,cl:false});x.h+=h;if(r[3]===cliSel)x.cl=true}
+  const q=norm($('esc-busca').value.trim()),only=$('esc-cli').checked;
+  const list=[...m.values()].filter(a=>(!only||a.cl)&&(!q||norm(D.mot[a.id]).includes(q))).sort((a,b)=>b.t-a.t);
+  const ws=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],cols=[];{const st=new Date(wk.k+'T12:00');for(let i=0;i<7;i++){const d=iso(new Date(st.getFullYear(),st.getMonth(),st.getDate()+i));cols.push(d)}}
+  const used=new Set();for(const a of list.slice(0,escLim))for(const dd of a.d.values())for(const e of dd.keys())used.add(ekey(e));
+  $('esc-leg').innerHTML=[...used].sort((a,b)=>a.localeCompare(b)).map(k=>`<span><i class="dot" style="background:${colOf(k)}"></i>${esc(k)}</span>`).join('');
+  $('t-esc').innerHTML=`<thead><tr><th>Motorista</th>${cols.map((d,i)=>`<th class="dh${set.has(d)?'':' mut'}">${ws[i]}<small>${br(d)}</small></th>`).join('')}<th class="r">Total</th></tr></thead><tbody>`+
+    list.slice(0,escLim).map(a=>`<tr class="${a.id===cliMot?'sel':''}"><td><b>${esc(D.mot[a.id])}</b><div class="mut sm">${esc(D.tipo[motTipo[a.id]]||'')}</div></td>${cols.map(d=>{const dd=a.d.get(d);if(!set.has(d))return '<td class="mut sm">fora da folha</td>';if(!dd)return '<td class="mut">—</td>';
+      return '<td>'+[...dd.entries()].sort((x,y)=>y[1].h-x[1].h).map(([e,x])=>`<span class="ec${x.cl?' cli':''}" style="border-left-color:${colOf(e)}" title="${esc(e)} · ${hm(x.h)}">${esc(e)} <b>${hm(x.h)}</b></span>`).join('')+'</td>'}).join('')}<td class="r num"><b>${hm(a.t)}</b></td></tr>`).join('')+
+    (list.length?'':`<tr><td colspan="9" class="mut">Nenhum motorista com extra nessa semana${only?' para esse cliente':''}.</td></tr>`)+'</tbody>';
+  $('esc-mais').style.display=list.length>escLim?'':'none';$('esc-mais').textContent=`Ver todos (${list.length})`;
+}
+
+function folhaAtual(){const h=new Date();let m=h.getMonth()+1+(h.getDate()>=26?1:0),y=h.getFullYear();if(m>12){m=1;y++}return `${y}-${String(m).padStart(2,'0')}`}
+function render(){
+  try{localStorage.setItem('he-filtros',JSON.stringify(F))}catch(e){}
+  for(const a of document.querySelectorAll('#tabs a')){if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  for(const v of VIEWS)$('v-'+v).hidden=v!==view;
+  $('l-folha').style.display=view==='fechamento'?'none':'';
+  for(const k in charts)delete charts[k];
+  fillFilters();
+  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli})[view]();
+}
+
+// ---------- eventos ----------
+$('f-folha').addEventListener('change',e=>{F.folha=e.target.value;limMot=25;limLanc=50;render()});
+$('f-tipo').addEventListener('change',e=>{F.tipo=e.target.value;render()});
+$('limpar').onclick=()=>{F={folha:F.folha,mot:'',emb:'',cli:'',dst:'',tipo:''};dia='';selWk='';$('busca-mot').value='';render()};
+$('busca-mot').addEventListener('input',()=>renderFolha());
+$('t-mot').addEventListener('click',e=>{const th=e.target.closest('th.s');if(th){const c=+th.dataset.c;sortMot=sortMot.c===c?{c,d:-sortMot.d}:{c,d:c===0?1:-1};return renderFolha()}const tr=e.target.closest('tr.cl');if(tr){F.mot=F.mot===tr.dataset.m?'':tr.dataset.m;render();scrollTo({top:0,behavior:'smooth'})}});
+$('t-folhas').addEventListener('click',e=>{const tr=e.target.closest('tr.cl');if(tr){selFolha=tr.dataset.f;renderFech();$('resumo').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('t-heat').addEventListener('click',e=>{if(e.target.closest('.expb')){expHeat=!expHeat;return renderSem()}const a=e.target.closest('a.emb');if(a){F.emb=a.dataset.v}});
+for(const t of ['t-mot','t-folhas'])$(t).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('tr.cl')?.click()});
+document.querySelector('.tri').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;if(r.dataset.g){expMd=!expMd;return renderFolha()}F[r.dataset.k]=F[r.dataset.k]===r.dataset.v?'':r.dataset.v;render()});
+document.querySelector('.tri').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('.row')?.click()});
+$('mais-mot').onclick=()=>{limMot=1e9;renderFolha()};
+$('mais-lanc').onclick=()=>{limLanc+=100;renderFolha()};
+$('s-med').onchange=$('s-per').onchange=()=>render();
+$('rk-med').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rkMed=+b.dataset.m;rkLim=30;renderRank()}});
+$('rk-de').onchange=e=>{if(e.target.value){rkDe=e.target.value;if(rkAte<rkDe)rkAte=rkDe;rkDiaSel='';renderRank()}};
+$('rk-ate').onchange=e=>{if(e.target.value){rkAte=e.target.value;if(rkAte<rkDe)rkDe=rkAte;rkDiaSel='';renderRank()}};
+$('rk-folha').onclick=()=>{rkFolha='';renderRank()};
+$('rk-busca').oninput=()=>renderRank();
+$('rk-mais').onclick=()=>{rkLim=1e9;renderRank()};
+const goCal=m=>{m=+m;if(rkMot===m){rkMot=null;renderRank();return}rkMot=m;const tc=agg(rowsFor(F.folha,'cli').filter(r=>r[1]===m),3).sort((a,b)=>b[4]-a[4]);const c=tc.find(a=>!UNK.has(D.cli[a[0]]))||tc[0];if(c){cliSel=c[0];cliMot=m;cliDia=''}renderRank();$('rk-gcard').scrollIntoView({behavior:'smooth',block:'start'})};
+$('esc-wk').onchange=e=>{escWk=e.target.value;renderEsc()};
+$('esc-prev').onclick=()=>{const o=[...$('esc-wk').options];const i=o.findIndex(x=>x.value===escWk);if(i>0){escWk=o[i-1].value;renderEsc()}};
+$('esc-next').onclick=()=>{const o=[...$('esc-wk').options];const i=o.findIndex(x=>x.value===escWk);if(i<o.length-1){escWk=o[i+1].value;renderEsc()}};
+$('esc-cli').onchange=$('esc-busca').oninput=()=>{escLim=40;renderEsc()};
+$('esc-mais').onclick=()=>{escLim=1e9;renderEsc()};
+$('t-rk').addEventListener('click',e=>{const tr=e.target.closest('tr.cl');if(tr)goCal(tr.dataset.m)});
+$('rk-pod').addEventListener('click',e=>{const c=e.target.closest('[data-m]');if(c)goCal(c.dataset.m)});
+for(const id of ['t-rk','rk-pod','cli-list','cli-top','cli-cal'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[tabindex]'))e.target.click()});
+$('cli-busca').oninput=()=>renderCli();
+$('cli-list').addEventListener('click',e=>{const r=e.target.closest('[data-c]');if(r){cliSel=+r.dataset.c;cliMot=null;cliDia='';renderCli();renderEsc()}});
+$('cli-top').addEventListener('click',e=>{const r=e.target.closest('[data-m]');if(r){cliMot=+r.dataset.m;cliDia='';renderCli();renderEsc();$('cli-cal').scrollIntoView({behavior:'smooth',block:'start'})}});
+$('cli-cal').addEventListener('click',e=>{const d=e.target.closest('button.d');if(d){cliDia=cliDia===d.dataset.d?'':d.dataset.d;renderCli()}});
+
+const nav=$('tabs'),ov=$('ov');
+function menu(open){nav.classList.toggle('open',open);ov.hidden=!open;$('menu-btn').setAttribute('aria-expanded',open);if(open)nav.querySelector('a[aria-current]')?.focus()}
+$('menu-btn').onclick=()=>menu(true);$('menu-x').onclick=ov.onclick=()=>menu(false);
+nav.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open'))menu(false)});
+$('btn-metas').onclick=()=>{if(D)abrirMetas()};$('nav-metas').onclick=()=>{menu(false);if(D)abrirMetas()};
+function route(){const h=location.hash.slice(1);view=h==='clientes'?'ranking':VIEWS.includes(h)?h:'folha';if(D)render()}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+// ---------- carga ----------
+let versao='';
+async function baixarDados(url){const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const rd=res.body.getReader();const parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('sub').textContent=`Carregando dados… ${(got/1024).toFixed(0)} KB`}
+    const buf=new Uint8Array(got);let p=0;for(const x of parts){buf.set(x,p);p+=x.length}
+    return JSON.parse(new TextDecoder().decode(buf))}
+async function versaoNuvem(){const r=await fetch(SUPA.url+'/rest/v1/estado?id=eq.1&select=atualizado',{headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key},cache:'no-store'});const j=await r.json();return j[0]?j[0].atualizado:''}
+const urlNuvem=()=>SUPA.url+'/storage/v1/object/public/dados/data.json?v='+encodeURIComponent(versao||Date.now());
+function prepararDados(){
+  for(const k of KS)nameIx[k]=new Map(D[k].map((n,i)=>[n,i]));
+  const tc=new Map();for(const r of D.rows){const k=r[1]+'|'+r[5];tc.set(k,(tc.get(k)||0)+1)}
+  for(const [k,n] of tc){const [m,t]=k.split('|');if(motTipo[m]==null||n>(tc.get(m+'|'+motTipo[m])||0))motTipo[m]=+t}
+  const keys=Object.keys(D.folhas).sort();
+  $('f-folha').innerHTML=keys.slice().reverse().map(k=>`<option value="${k}">${esc(D.folhas[k])}</option>`).join('');
+  try{const s=JSON.parse(localStorage.getItem('he-filtros')||'null');if(s&&D.folhas[s.folha])F=Object.assign(F,s);for(const k of KS)if(F[k]!==''&&D[k][F[k]]==null)F[k]=''}catch(e){}
+  const at=folhaAtual();if(!D.folhas[F.folha])F.folha=D.folhas[at]?at:keys.at(-1);
+  $('f-folha').value=F.folha;
+  $('status').textContent='Planilha salva em '+D.gerado;
+}
+(async()=>{
+  try{
+    if(NUVEM){try{versao=await versaoNuvem()}catch(e){}D=versao?await baixarDados(urlNuvem()):await baixarDados('data.json')}else D=await baixarDados('data.json');
+  }catch(e){try{D=await baixarDados('data.json')}catch(e2){$('sub').textContent=NUVEM?'Aguardando a primeira sincronização da planilha. Assim que o PC enviar os dados, esta página se atualiza sozinha.':'Não foi possível carregar os dados.';
+    if(NUVEM){const t=setInterval(async()=>{try{const v=await versaoNuvem();if(v){clearInterval(t);location.reload()}}catch(_){}},30000)}return}}
+  prepararDados();route();
+  // checa a cada 2 minutos se a planilha foi atualizada
+  if(NUVEM)setInterval(async()=>{try{const v=await versaoNuvem();if(v&&v!==versao){versao=v;D=await baixarDados(urlNuvem());motTipo=[];embColF='';prepararDados();render();aviso('Dados atualizados: planilha salva em '+D.gerado)}}catch(e){}},120000);
+})();
+function aviso(t){let a=$('toast');if(!a){a=document.createElement('div');a.id='toast';a.setAttribute('role','status');a.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brand);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.25);max-width:92vw';document.body.appendChild(a)}a.textContent=t;a.style.display='block';clearTimeout(a._t);a._t=setTimeout(()=>a.style.display='none',6000)}
+}
+</script>
+</body>
+</html>
