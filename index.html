@@ -210,13 +210,22 @@ tbody tr.cl{cursor:pointer}tbody tr.cl:hover,tbody tr.sel{background:var(--grid)
 .proj .pg div{background:var(--grid);border-radius:8px;padding:8px 10px}
 .proj .pg b{display:block;font-size:18px;font-family:"Inter Tight",sans-serif}
 .proj .cmp{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.pr-r{display:flex;flex-direction:column;min-height:100%}
+#g-proj{flex:1;min-height:380px}
+.pstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.pstrip>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.pstrip span{display:block;font-size:12px;color:var(--mut)}
+.pstrip b{display:block;font-family:"Inter Tight",sans-serif;font-size:19px;line-height:1.2;white-space:nowrap}
+.pstrip small{display:block;font-size:12px;color:var(--mut);overflow-wrap:anywhere}
+.pstrip .bad b{color:#b42318}.pstrip .ok b{color:#067647}
+@media(max-width:700px){.pstrip{grid-template-columns:repeat(2,minmax(0,1fr))}#g-proj{min-height:320px}}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--brand);color:#fff;vertical-align:middle}
 @media(max-width:900px){.proj{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.proj .pg{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="card proj" id="proj">
   <div id="proj-txt"></div>
-  <div><div class="leg" id="proj-leg"></div><div class="fig" id="g-proj" style="min-height:260px"><svg></svg></div></div>
+  <div class="pr-r"><div class="leg" id="proj-leg"></div><div class="fig" id="g-proj"><svg></svg></div><div class="pstrip" id="proj-strip"></div></div>
 </div>
 <div class="graf">
   <div class="card"><h2 id="dia-tit">Extras por dia</h2><div class="mut sm" id="dia-sub">Passe o mouse para ver os valores do dia · clique para detalhar</div><div class="leg"><span class="leg3" style="display:contents"></span><span id="dia-leg2" style="display:contents"></span></div><div class="fig" id="g-dia"><svg></svg></div></div>
@@ -731,23 +740,60 @@ function renderProj(rs,dias,tmd){
       ${metaBox}
       ${ant?`<div class="cmp"><span>Vs fechamento de ${esc(D.folhas[ant])} (${hm(antT)}): <b>${pct(pj[0],antT)}</b></span></div>`:''}`;
   for(const b of document.querySelectorAll('.mcfg'))b.onclick=abrirMetas;
-  $('proj-leg').innerHTML=legItem('var(--brand)','Realizado')+legItem('var(--sky)','Projeção')+(ant?legItem('#a8b3c4','Folha anterior ('+esc(short(ant))+')'):'')+(useM?legItem('#d92d20','Meta'):'');
+  $('proj-leg').innerHTML=legItem('var(--brand)','Realizado')+legItem('var(--sky)','Projeção (faixa = margem de erro)')+(ant?legItem('#a8b3c4','Folha anterior ('+esc(short(ant))+')'):'')+(useM?legItem('#d92d20','Meta · pontilhado = ritmo da meta'):'')+'<span><i class="dot" style="background:#fff1d6;outline:1px solid #e08a00"></i>Feriado</span>';
   let c=0;const cum=P.est.map(e=>c+=e[0]);
   let antS=[];if(ant){const am=dailyOf(ant,flt);let a=0;antS=folhaRange(ant).map(d=>a+=(x=>x?x[1]+x[2]+x[3]:0)(am.get(iso(d))))}
   const metaBruto=useM?M.t+(METAS.base==='liq'?tmd:0):null;
-  chart('g-proj',()=>{const s=$('g-proj').querySelector('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const pt=16,ih=H-pt-PAD.b,iw=W-PAD.l-PAD.r-64;
-    const max=Math.max(60,pj[0]+faixa,antS.at(-1)||0,t[0],metaBruto||0)*1.06,X=i=>PAD.l+i/(n-1)*iw,Y=v=>pt+ih-v/max*ih;
-    let o=axes(W,H,max,pt)+[0,Math.floor((n-1)/2),n-1].map(i=>`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${br(iso(dias[i]))}</text>`).join('');
-    if(metaBruto)o+=`<line x1="${PAD.l}" x2="${X(n-1)}" y1="${Y(metaBruto)}" y2="${Y(metaBruto)}" stroke="#d92d20" stroke-width="1.5" stroke-dasharray="8 4"/><text x="${PAD.l+4}" y="${Y(metaBruto)-5}" font-size="11" font-weight="700" fill="#d92d20">Meta ${hm(metaBruto)}${METAS.base==='liq'?' (bruto equiv.)':''}</text>`;
+  // faixa de indicadores embaixo do gráfico
+  const medR=el?t[0]/el:0,antPt=antS.length&&el?antS[Math.min(el,antS.length)-1]:0;
+  const ferR=dias.slice(el).map(d=>[iso(d),feriado(iso(d))]).filter(x=>x[1]);
+  const pc=(a,b)=>b?`${a>=b?'+':''}${Math.round((a/b-1)*100)}%`:'—';
+  $('proj-strip').innerHTML=fechada?
+    `<div><span>Total final</span><b class="num">${hm(t[0])}</b><small>${n} dias</small></div><div><span>Média por dia</span><b class="num">${hm(t[0]/n)}</b><small>na folha inteira</small></div>`+
+    `<div><span>Maior dia</span><b class="num">${hm(Math.max(...P.est.map(e=>e[0])))}</b><small>${br(iso(dias[P.est.reduce((m,e,i,a)=>e[0]>a[m][0]?i:m,0)]))}</small></div>`+
+    `<div class="${ant&&t[0]>antT?'bad':'ok'}"><span>Vs folha anterior</span><b class="num">${ant?pc(t[0],antT):'—'}</b><small>${ant?esc(short(ant))+': '+hm(antT):''}</small></div>`
+   :`<div><span>Realizado até ${br(iso(dias[Math.max(0,el-1)]))}</span><b class="num">${hm(t[0])}</b><small>${el} de ${n} dias</small></div>`+
+    `<div><span>Falta até ${br(fim)}</span><b class="num">≈ ${hm(pj[0]-t[0])}</b><small>${rest} dias${ferR.length?' · '+ferR.map(x=>esc(x[1].replace(/ \(.*\)/,''))+' '+br(x[0])).join(', '):''}</small></div>`+
+    `<div class="${useM?(ritmoProj>ritmoMeta?'bad':'ok'):''}"><span>Ritmo por dia</span><b class="num">${hm(medR)}</b><small>${useM?(faltaMeta>0?'meta pede até '+hm(ritmoMeta):'meta já estourada'):'média realizada'}</small></div>`+
+    `<div class="${antPt&&t[0]>antPt?'bad':'ok'}"><span>Vs ${ant?esc(short(ant)):'anterior'} no dia ${el}</span><b class="num">${antPt?pc(t[0],antPt):'—'}</b><small>${antPt?'tinha '+hm(antPt):''}</small></div>`;
+  chart('g-proj',()=>{const s=$('g-proj').querySelector('svg'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+    const pt=26,band=Math.max(54,Math.round(H*.2)),gap=26,ih=H-pt-PAD.b-band-gap,iw=W-PAD.l-PAD.r-74,bt=pt+ih+gap;
+    const max=Math.max(60,pj[0]+faixa,antS.at(-1)||0,t[0],metaBruto||0)*1.08,X=i=>PAD.l+(n<2?0:i/(n-1)*iw),Y=v=>pt+ih-v/max*ih,bw=iw/Math.max(1,n-1)*.62;
+    const dmax=Math.max(60,...P.est.map(e=>e[0])),BY=v=>bt+band-v/dmax*band;
+    let o=`<defs><linearGradient id="gr-real" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#001f5f" stop-opacity=".22"/><stop offset="1" stop-color="#001f5f" stop-opacity="0"/></linearGradient><linearGradient id="gr-prev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0097f7" stop-opacity=".16"/><stop offset="1" stop-color="#0097f7" stop-opacity="0"/></linearGradient></defs>`;
+    // feriados e fins de semana (fundo)
+    dias.forEach((d,i)=>{const k=iso(d),f=feriado(k),x0=X(i)-iw/(n-1)/2,w=iw/(n-1);if(f)o+=`<rect x="${x0}" y="${pt}" width="${w}" height="${bt+band-pt}" fill="#fff1d6"/><text x="${X(i)}" y="${pt-6}" text-anchor="middle" font-size="10" font-weight="700" fill="#b26a00">${esc(f.split(' ')[0])}</text>`;else if(d.getDay()===0)o+=`<rect x="${x0}" y="${pt}" width="${w}" height="${bt+band-pt}" fill="#f6f8fb"/>`});
+    // grade e eixo
+    o+=ticks(max).filter(v=>v<=max).map(v=>{const y=Y(v);return `<line x1="${PAD.l}" x2="${X(n-1)}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${PAD.l-6}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mut)">${(v/60).toLocaleString('pt-BR')}h</text>`}).join('');
+    // marcas semanais (domingos) no eixo
+    let lx=-99;dias.forEach((d,i)=>{const okL=(i===0||i===n-1||d.getDay()===0)&&(X(i)-lx>=42||i===n-1)&&(i===n-1||X(n-1)-X(i)>=42);if(okL){lx=X(i)}if(okL)o+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${br(iso(d))}</text><line x1="${X(i)}" x2="${X(i)}" y1="${bt+band}" y2="${bt+band+4}" stroke="var(--line)"/>`});
+    // meta
+    if(metaBruto){o+=`<line x1="${PAD.l}" x2="${X(n-1)}" y1="${Y(metaBruto)}" y2="${Y(metaBruto)}" stroke="#d92d20" stroke-width="1.5" stroke-dasharray="8 4"/><text x="${PAD.l+6}" y="${Y(metaBruto)-6}" font-size="11" font-weight="700" fill="#d92d20" stroke="#fff" stroke-width="3" paint-order="stroke">Meta ${W<560?hm(metaBruto).split(':')[0]+'h':hm(metaBruto)+(METAS.base==='liq'?' (bruto equiv.)':'')}</text>`;
+      // linha "no ritmo da meta" (quanto deveria ter hoje)
+      const idl=dias.map((_,i)=>metaBruto*(i+1)/n);o+=`<polyline fill="none" stroke="#d92d20" stroke-width="1" stroke-dasharray="1 4" opacity=".7" points="${idl.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`}
+    // folha anterior
     if(antS.length)o+=`<polyline fill="none" stroke="#a8b3c4" stroke-width="2" stroke-dasharray="2 3" points="${antS.slice(0,n).map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
-    if(!fechada&&el){if(faixa)o+=`<path d="M${X(el-1)},${Y(cum[el-1])} L${X(n-1)},${Y(pj[0]+faixa)} L${X(n-1)},${Y(pj[0]-faixa)} Z" fill="var(--sky)" opacity=".12"/>`;
-      o+=`<polyline class="fd" fill="none" stroke="var(--sky)" stroke-width="2.5" stroke-dasharray="6 5" points="${cum.slice(el-1).map((v,i)=>X(el-1+i)+','+Y(v)).join(' ')}"/><circle class="pt" cx="${X(n-1)}" cy="${Y(pj[0])}" r="5" fill="var(--sky)" stroke="#fff" stroke-width="2"/><text x="${X(n-1)+8}" y="${Y(pj[0])+4}" font-size="12" font-weight="700" fill="var(--sky)">${hm(pj[0])}</text>`}
-    if(el)o+=`<polyline class="ln" pathLength="1" fill="none" stroke="var(--brand)" stroke-width="2.5" points="${cum.slice(0,el).map((v,i)=>X(i)+','+Y(v)).join(' ')}"/><circle cx="${X(el-1)}" cy="${Y(t[0])}" r="5" fill="var(--brand)" stroke="#fff" stroke-width="2"/><text x="${X(el-1)}" y="${Y(t[0])-10}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--brand)" stroke="#fff" stroke-width="4" paint-order="stroke">${hm(t[0])}</text>`;
-    o+=`<line id="pxh" y1="${pt}" y2="${pt+ih}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/>`;
+    // áreas
+    if(el)o+=`<path class="fd" d="M${X(0)},${Y(0)} ${cum.slice(0,el).map((v,i)=>'L'+X(i)+','+Y(v)).join(' ')} L${X(el-1)},${Y(0)} Z" fill="url(#gr-real)"/>`;
+    if(!fechada&&el){o+=`<path class="fd" d="M${X(el-1)},${Y(0)} ${cum.slice(el-1).map((v,i)=>'L'+X(el-1+i)+','+Y(v)).join(' ')} L${X(n-1)},${Y(0)} Z" fill="url(#gr-prev)"/>`;
+      if(faixa)o+=`<path d="M${X(el-1)},${Y(cum[el-1])} L${X(n-1)},${Y(pj[0]+faixa)} L${X(n-1)},${Y(pj[0]-faixa)} Z" fill="var(--sky)" opacity=".14"/>`;
+      o+=`<polyline class="fd" fill="none" stroke="var(--sky)" stroke-width="2.5" stroke-dasharray="6 5" points="${cum.slice(el-1).map((v,i)=>X(el-1+i)+','+Y(v)).join(' ')}"/>`;
+      // diferença para a meta no fim
+      if(metaBruto){const y1=Y(pj[0]),y2=Y(metaBruto),xx=X(n-1)+30,acima=pj[0]>metaBruto;
+        o+=`<line x1="${xx}" x2="${xx}" y1="${Math.min(y1,y2)}" y2="${Math.max(y1,y2)}" stroke="${acima?'#d92d20':'#067647'}" stroke-width="2"/><line x1="${xx-4}" x2="${xx+4}" y1="${y1}" y2="${y1}" stroke="${acima?'#d92d20':'#067647'}" stroke-width="2"/><line x1="${xx-4}" x2="${xx+4}" y1="${y2}" y2="${y2}" stroke="${acima?'#d92d20':'#067647'}" stroke-width="2"/>
+          <text x="${xx+6}" y="${(y1+y2)/2+4}" font-size="11" font-weight="700" fill="${acima?'#b42318':'#067647'}">${acima?'+':'−'}${hm(Math.abs(pj[0]-metaBruto)).split(':')[0]}h</text>`}
+      o+=`<circle class="pt" cx="${X(n-1)}" cy="${Y(pj[0])}" r="6" fill="var(--sky)" stroke="#fff" stroke-width="2"/><text x="${X(n-1)-8}" y="${Y(pj[0])-12<pt+16?Y(pj[0])+20:Y(pj[0])-12}" text-anchor="end" font-size="13" font-weight="700" fill="#0077c8" stroke="#fff" stroke-width="4" paint-order="stroke">${hm(pj[0])}</text>`}
+    if(el){o+=`<polyline class="ln" pathLength="1" fill="none" stroke="var(--brand)" stroke-width="2.8" points="${cum.slice(0,el).map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`;
+      if(!fechada)o+=`<line x1="${X(el-1)}" x2="${X(el-1)}" y1="${pt}" y2="${bt+band}" stroke="var(--brand)" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/>${W>=560?`<text x="${X(el-1)+5}" y="${pt+10}" font-size="10" fill="var(--mut)">último dia lançado</text>`:''}`;
+      o+=`<circle class="pt" cx="${X(el-1)}" cy="${Y(t[0])}" r="6" fill="var(--brand)" stroke="#fff" stroke-width="2"/><text x="${X(el-1)-8}" y="${Y(t[0])-12}" text-anchor="end" font-size="13" font-weight="700" fill="var(--brand)" stroke="#fff" stroke-width="4" paint-order="stroke">${hm(t[0])}</text>`}
+    // faixa inferior: horas por dia (realizado e previsto)
+    o+=`<text x="${PAD.l}" y="${bt-8}" font-size="11" font-weight="600" fill="var(--mut)">Horas por dia</text><text x="${X(n-1)}" y="${bt-8}" text-anchor="end" font-size="10" fill="var(--mut)">máx ${Math.round(dmax/60)}h</text><line x1="${PAD.l}" x2="${X(n-1)}" y1="${bt+band}" y2="${bt+band}" stroke="var(--line)"/>`;
+    P.est.forEach((e,i)=>{if(!e[0])return;const y=BY(e[0]),pv=i>=el;o+=`<rect class="bm" style="animation-delay:${Math.min(i*15,400)}ms" x="${X(i)-bw/2}" y="${y}" width="${bw}" height="${bt+band-y}" rx="${Math.min(2,bw/3)}" fill="${pv?'#9fd3fb':'#001f5f'}"${pv?' opacity=".9"':' opacity=".85"'}/>`});
+    o+=`<line id="pxh" y1="${pt}" y2="${bt+band}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><rect x="${PAD.l-6}" y="${pt}" width="${iw+12}" height="${bt+band-pt}" fill="transparent"/>`;
     s.innerHTML=o;
     s.onmousemove=e=>{const r=s.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-PAD.l)/iw*(n-1)))),x=s.querySelector('#pxh');x.setAttribute('x1',X(i));x.setAttribute('x2',X(i));x.style.display='';
-      const d=new Date(iso(dias[i])+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'});
-      showTip(e,`<b>${br(iso(dias[i]))} (${d})</b><br>`+(i<el?`Realizado no dia: <b>${hm(P.est[i][0])}</b><br>Acumulado: <b>${hm(cum[i])}</b>`:`Previsto no dia: <b>${hm(P.est[i][0])}</b><br>Acumulado previsto: <b>${hm(cum[i])}</b>`)+(antS[i]!=null?`<br>Folha anterior no dia ${i+1}: ${hm(antS[i])}`:'')+(metaBruto?`<br>Meta: ${hm(metaBruto)}`:''))};
+      const k=iso(dias[i]),d=new Date(k+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}),f=feriado(k);
+      showTip(e,`<b>${br(k)} (${d})</b>${f?`<br><b style="color:#ffd27a">Feriado: ${esc(f)}</b>`:''}<br>`+(i<el?`Realizado no dia: <b>${hm(P.est[i][0])}</b><br>Acumulado: <b>${hm(cum[i])}</b>`:`Previsto no dia: <b>≈ ${hm(P.est[i][0])}</b><br>Acumulado previsto: <b>${hm(cum[i])}</b>`)+(antS[i]!=null?`<br>${esc(short(ant))} no dia ${i+1}: ${hm(antS[i])}`:'')+(metaBruto?`<br>Ritmo da meta neste dia: ${hm(metaBruto*(i+1)/n)}`:''))};
     s.onmouseleave=()=>{hideTip();const x=s.querySelector('#pxh');if(x)x.style.display='none'}});
 }
 
