@@ -10,7 +10,7 @@ Uso:
   python sincronizar.py            -> fica vigiando a planilha (modo normal)
   python sincronizar.py --agora    -> envia uma vez e sai (para testar)
 """
-import collections, configparser, datetime, gzip, json, os, shutil, sys, tempfile, time, urllib.request, warnings
+import collections, configparser, unicodedata, datetime, gzip, json, os, shutil, sys, tempfile, time, urllib.request, warnings
 
 warnings.filterwarnings('ignore')
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -81,8 +81,59 @@ def folha_de(d):
     return y, m
 
 
+PARTICULAS = {'DE', 'DA', 'DO', 'DAS', 'DOS', 'E'}
+
+
+def chave_nome(v):
+    s = ''.join(c for c in unicodedata.normalize('NFD', ' '.join(str(v).split()).upper()) if unicodedata.category(c) != 'Mn')
+    return s
+
+
+def perfis_veiculo(wb):
+    """Lê a aba Programação de Entregas: perfil do veículo por (dia, motorista) e o perfil mais usado de cada motorista."""
+    nome_aba = next((n for n in wb.sheetnames if chave_nome(n).startswith('PROGRAMACAO DE ENTREGAS')), None)
+    if not nome_aba:
+        return {}, {}
+    it = wb[nome_aba].iter_rows(values_only=True)
+    h = [chave_nome(x) if x else '' for x in next(it)]
+    try:
+        iD, iP, iM = h.index('DATA'), h.index('PERFIL VEICULO'), h.index('MOTORISTA')
+    except ValueError:
+        return {}, {}
+    dia, freq = {}, collections.defaultdict(collections.Counter)
+    for r in it:
+        if len(r) <= max(iD, iP, iM) or not r[iM] or not r[iP]:
+            continue
+        p = ' '.join(str(r[iP]).split()).upper()
+        if p in ('AG DEF', '-', '0'):
+            continue
+        m = chave_nome(r[iM])
+        freq[m][p] += 1
+        if isinstance(r[iD], datetime.datetime):
+            dia[(r[iD].strftime('%Y-%m-%d'), m)] = p
+    return dia, {m: c.most_common(1)[0][0] for m, c in freq.items()}
+
+
+def achar_motorista(m, conhecidos, cache):
+    """Casa nomes escritos de jeitos diferentes (ex.: 'PAULO JOSE DE SANTANA' x 'PAULO JOSE SANTANA')."""
+    if m in cache:
+        return cache[m]
+    r = m if m in conhecidos else None
+    if r is None:
+        t = set(m.split()) - PARTICULAS
+        for k in conhecidos:
+            tk = set(k.split()) - PARTICULAS
+            if min(len(t), len(tk)) >= 3 and (t <= tk or tk <= t):
+                r = k
+                break
+    cache[m] = r
+    return r
+
+
 def montar_dados(caminho, salvo_em):
     wb = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
+    perf_dia, perf_mot = perfis_veiculo(wb)
+    cache_nomes = {}
     ws = wb['Hs. Lotação']
     it = ws.iter_rows(values_only=True)
     h = list(next(it))
@@ -93,7 +144,7 @@ def montar_dados(caminho, salvo_em):
         raise ValueError('Colunas não encontradas na aba Hs. Lotação: ' + ', '.join(faltando))
     I = {n: h.index(n) for n in nomes}
 
-    dims = {k: [] for k in ['mot', 'emb', 'cli', 'dst', 'tipo']}
+    dims = {k: [] for k in ['mot', 'emb', 'cli', 'dst', 'tipo', 'perf']}
     ix = {k: {} for k in dims}
 
     def code(k, v):
@@ -104,6 +155,12 @@ def montar_dados(caminho, salvo_em):
 
     def semana(d):
         return (d - datetime.timedelta(days=(d.weekday() + 1) % 7)).strftime('%Y-%m-%d')
+
+    def perfil_do(dia_iso, motorista):
+        m = achar_motorista(chave_nome(motorista), perf_mot, cache_nomes)
+        if m is None:
+            return 'SEM PERFIL'
+        return perf_dia.get((dia_iso, m)) or perf_mot[m]
 
     wklab = collections.defaultdict(collections.Counter)
     rows, folhas = [], {}
@@ -124,7 +181,8 @@ def montar_dados(caminho, salvo_em):
                      code('emb', limpar(r[I['EMBARCADOR']], 'NÃO INFORMADO')),
                      code('cli', limpar(r[I['cliente']], 'NÃO INFORMADO')),
                      code('dst', limpar(r[I['Destino']], 'NÃO INFORMADO')),
-                     code('tipo', limpar(r[I['Tipo']], 'NÃO INFORMADO')), fk, a, b, c, w])
+                     code('tipo', limpar(r[I['Tipo']], 'NÃO INFORMADO')), fk, a, b, c, w,
+                     code('perf', perfil_do(d.strftime('%Y-%m-%d'), r[I['Motorista']]))])
 
     weeks = {}
     for w in sorted(set(r[10] for r in rows)):

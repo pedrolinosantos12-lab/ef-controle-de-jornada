@@ -153,6 +153,7 @@ button{cursor:pointer;font-weight:600}
   <div class="fl"><span id="lb-cli">Cliente</span><div class="dd" id="f-cli" data-k="cli"><button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lb-cli"><span class="dd-val">Todos</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="dd-pop" hidden><div class="dd-s"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Pesquisar cliente" autocomplete="off" aria-label="Pesquisar cliente"></div><ul role="listbox"></ul></div></div></div>
   <div class="fl"><span id="lb-dst">Destino</span><div class="dd" id="f-dst" data-k="dst"><button class="dd-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lb-dst"><span class="dd-val">Todos</span><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div class="dd-pop" hidden><div class="dd-s"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2"/></svg><input type="search" placeholder="Pesquisar destino" autocomplete="off" aria-label="Pesquisar destino"></div><ul role="listbox"></ul></div></div></div>
   <label>Tipo<select id="f-tipo"></select></label>
+  <label id="l-perf">Perfil do veículo<select id="f-perf"></select></label>
   <button id="limpar" type="button">Limpar filtros</button>
 </div>
 
@@ -480,10 +481,11 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hm=m=>{const neg=m<0;m=Math.abs(Math.round(m));const h=Math.floor(m/60);return (neg?'−':'')+h.toLocaleString('pt-BR')+':'+String(m%60).padStart(2,'0')};
 const SER=[{k:2,n:'Extra 50%',c:'var(--s50)'},{k:3,n:'Extra 100%',c:'var(--s100)'},{k:1,n:'Interjornada',c:'var(--sin)'}];
+const perfN=i=>{const n=D&&D.perf?D.perf[i]:'';return !n||n==='SEM PERFIL'?'':n};
 const isNE=n=>n==='NÃO ENCONTRADO',nmV=n=>isNE(n)?'':n;
 const UNK=new Set(['NÃO ENCONTRADO','NÃO INFORMADO','SEM NOME']);
-const VIEWS=['folha','fechamento','semanas','ranking'];const KS=['mot','emb','cli','dst','tipo'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5};
-let dia='',selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:''},sortMot={c:6,d:-1},limMot=25,limLanc=50,selFolha='',view='folha',motTipo=[],nameIx={};
+const VIEWS=['folha','fechamento','semanas','ranking'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
+let dia='',selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:'',perf:''},sortMot={c:6,d:-1},limMot=25,limLanc=50,selFolha='',view='folha',motTipo=[],motPerf=[],nameIx={};
 const tip=$('tip');
 function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.max(8,e.clientY-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px'}
 const hideTip=()=>tip.style.display='none';
@@ -507,14 +509,14 @@ function rowsFor(folha,ign){return D.rows.filter(r=>(folha==null||r[6]===folha)&
 function mdiasFor(folha){
   if(F.cli||F.dst)return [];
   if(F.emb&&!D.emb[F.emb].startsWith('MDIAS'))return [];
-  return D.mdias.filter(x=>(folha==null||x[2]===folha)&&(F.mot===''||x[1]==F.mot)&&(F.tipo===''||motTipo[x[1]]==F.tipo));
+  return D.mdias.filter(x=>(folha==null||x[2]===folha)&&(F.mot===''||x[1]==F.mot)&&(F.tipo===''||motTipo[x[1]]==F.tipo)&&(F.perf===''||motPerf[x[1]]==F.perf));
 }
 function fillFilters(){
   const fl=view==='folha'||(view==='semanas'&&$('s-per').value==='folha')?F.folha:null;
   for(const k of KS){
     const seen=new Set(rowsFor(fl,k).map(r=>r[COL[k]]));
     const opts=[...seen].map(i=>[i,D[k][i]]).filter(([,n])=>!isNE(n)).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
-    if(k==='tipo')$('f-tipo').innerHTML='<option value="">Todos</option>'+opts.map(([i,n])=>`<option value="${i}"${String(i)===F.tipo?' selected':''}>${esc(n)}</option>`).join('');
+    if(k==='tipo'||k==='perf')$('f-'+k).innerHTML='<option value="">Todos</option>'+opts.map(([i,n])=>`<option value="${i}"${String(i)===F[k]?' selected':''}>${esc(k==='perf'&&n==='SEM PERFIL'?'Sem perfil na programação':n)}</option>`).join('');
     else{const h=new Map();for(const r of rowsFor(fl,k))h.set(r[COL[k]],(h.get(r[COL[k]])||0)+r[7]+r[8]+r[9]);ddOpts[k]=opts.map(([i,n])=>[i,n,h.get(i)||0]);const dd=$('f-'+k);dd.querySelector('.dd-val').textContent=F[k]===''?'Todos':D[k][F[k]];if(!dd.querySelector('.dd-pop').hidden)ddList(k)}
     $('f-'+k).parentElement.classList.toggle('ativo',F[k]!=='');
   }
@@ -912,7 +914,7 @@ function renderRank(){
   for(const a of all){let bd='',bv=0;for(const [d,x] of a.dias)if(x>bv){bv=x;bd=d}a.bd=bd;a.bv=bv}
   $('rk-info').innerHTML=`<b class="num">${all.length}</b> motoristas com ${MEDN[rkMed].toLowerCase()} no período · soma <b class="num">${hm(tot)}</b>${rkDiaSel?` · <button type="button" class="more" id="rk-xdia" style="margin:0 0 0 6px;min-height:32px">Voltar ao período</button>`:''}`;
   if(rkDiaSel)$('rk-xdia').onclick=()=>{rkDiaSel='';renderRank()};
-  $('rk-pod').innerHTML=all.slice(0,3).map((a,i)=>`<div class="card${a.id===rkMot?' selc':''}" tabindex="0" data-m="${a.id}"><div class="pos">${i+1}º</div><div style="min-width:0"><div class="nm" style="font-weight:600">${esc(D.mot[a.id])}</div><div class="v num">${hm(a.t)}</div><div class="mut sm">${esc(D.tipo[motTipo[a.id]]||'')} · ${a.dias.size} dia${a.dias.size>1?'s':''} · maior dia ${br(a.bd)} (${hm(a.bv)})</div></div></div>`).join('')||'<div class="card mut">Sem horas nesse período.</div>';
+  $('rk-pod').innerHTML=all.slice(0,3).map((a,i)=>`<div class="card${a.id===rkMot?' selc':''}" tabindex="0" data-m="${a.id}"><div class="pos">${i+1}º</div><div style="min-width:0"><div class="nm" style="font-weight:600">${esc(D.mot[a.id])}</div><div class="v num">${hm(a.t)}</div><div class="mut sm">${esc([D.tipo[motTipo[a.id]],perfN(motPerf[a.id])].filter(Boolean).join(' · '))} · ${a.dias.size} dia${a.dias.size>1?'s':''} · maior dia ${br(a.bd)} (${hm(a.bv)})</div></div></div>`).join('')||'<div class="card mut">Sem horas nesse período.</div>';
   // por dia
   const days=[];for(let d=rkDe;d<=rkAte;d=addDays(d,1))days.push(d);
   const dm=new Map(days.map(d=>[d,[d,0,0,0]]));for(const r of D.rows)if(r[0]>=rkDe&&r[0]<=rkAte&&match(r)&&(rkMot==null||r[1]===rkMot)){const x=dm.get(r[0]);if(x){x[1]+=r[7];x[2]+=r[8];x[3]+=r[9]}}
@@ -935,7 +937,7 @@ function renderRank(){
   const T0=rkMed===0,pctF=a=>(tot?(a.t/tot*100).toLocaleString('pt-BR',{maximumFractionDigits:1}):0)+'%';
   $('t-rk').classList.toggle('t0',T0);
   $('t-rk').innerHTML=`<thead><tr><th>#</th><th>Motorista</th>${T0?'<th class="r">Extra 50%</th><th class="r">Extra 100%</th><th class="r">Interjornada</th>':''}<th class="r">${MEDN[rkMed]}</th><th class="r">% do total</th><th class="r">Dias</th><th>Maior dia</th><th style="width:18%">${T0?'Composição':'Barra'}</th></tr></thead><tbody>`+
-    list.slice(0,rkLim).map(a=>`<tr class="cl${a.id===rkMot?' sel':''}" tabindex="0" data-m="${a.id}"><td class="pos">${a.pos}º</td><td class="mn"><span class="rkp">${a.pos}º </span>${esc(D.mot[a.id])}<small class="mut tp">${esc(D.tipo[motTipo[a.id]]||'')}</small></td>`+
+    list.slice(0,rkLim).map(a=>`<tr class="cl${a.id===rkMot?' sel':''}" tabindex="0" data-m="${a.id}"><td class="pos">${a.pos}º</td><td class="mn"><span class="rkp">${a.pos}º </span>${esc(D.mot[a.id])}<small class="mut tp">${esc([D.tipo[motTipo[a.id]],perfN(motPerf[a.id])].filter(Boolean).join(' · '))}</small></td>`+
       (T0?`<td class="r num c50" data-l="50%">${hm(a.c[2])}</td><td class="r num c100" data-l="100%">${hm(a.c[3])}</td><td class="r num cin" data-l="Interj.">${hm(a.c[1])}</td>`:'')+
       `<td class="r num cv" data-l="${T0?'Total':MEDN[rkMed]}"><b>${hm(a.t)}</b></td><td class="r num cp" data-l="% do total">${pctF(a)}</td><td class="r num cd" data-l="Dias">${a.dias.size}</td><td class="num cmx" data-l="Maior dia">${br(a.bd)}<span class="sep"> · </span>${hm(a.bv)}</td>`+
       `<td class="cbar">${T0?barHtml([0,a.c[1],a.c[2],a.c[3]],mx):`<div class="bar"><i style="width:${a.t/mx*100}%;background:${MEDC[rkMed]}"></i></div>`}</td></tr>`).join('')+
@@ -1004,7 +1006,7 @@ function renderEsc(){
   const used=new Set();for(const a of list.slice(0,escLim))for(const dd of a.d.values())for(const e of dd.keys())if(!isNE(e))used.add(ekey(e));
   $('esc-leg').innerHTML=[...used].sort((a,b)=>a.localeCompare(b)).map(k=>`<span><i class="dot" style="background:${colOf(k)}"></i>${esc(k)}</span>`).join('');
   $('t-esc').innerHTML=`<thead><tr><th>Motorista</th>${cols.map((d,i)=>{const fer=feriado(d);return `<th class="dh${set.has(d)?'':' mut'}${fer?' ferh':''}"${fer?` title="Feriado: ${esc(fer)}"`:''}>${ws[i]}<small>${br(d)}</small>${fer?`<small class="fer-t">Feriado · ${esc(fer)}</small>`:''}</th>`}).join('')}<th class="r">Total</th></tr></thead><tbody>`+
-    list.slice(0,escLim).map(a=>`<tr class="${a.id===cliMot?'sel':''}"><td><b>${esc(D.mot[a.id])}</b><div class="mut sm">${esc(D.tipo[motTipo[a.id]]||'')}</div></td>${cols.map(d=>{const dd=a.d.get(d);if(!set.has(d))return '<td class="mut sm">fora da folha</td>';if(!dd)return `<td class="mut"${feriado(d)?' style="background:#fffaf0"':''}>—</td>`;
+    list.slice(0,escLim).map(a=>`<tr class="${a.id===cliMot?'sel':''}"><td><b>${esc(D.mot[a.id])}</b><div class="mut sm">${esc([D.tipo[motTipo[a.id]],perfN(motPerf[a.id])].filter(Boolean).join(' · '))}</div></td>${cols.map(d=>{const dd=a.d.get(d);if(!set.has(d))return '<td class="mut sm">fora da folha</td>';if(!dd)return `<td class="mut"${feriado(d)?' style="background:#fffaf0"':''}>—</td>`;
       const vis2=[...dd.entries()].filter(([e])=>!isNE(e));if(!vis2.length)return `<td class="mut"${feriado(d)?' style="background:#fffaf0"':''}>—</td>`;
       return `<td${feriado(d)?' style="background:#fffaf0"':''}>`+vis2.sort((x,y)=>y[1].h-x[1].h).map(([e,x])=>`<span class="ec${x.cl?' cli':''}" style="border-left-color:${colOf(e)}" title="${esc(e)} · ${hm(x.h)}">${esc(e)} <b>${hm(x.h)}</b></span>`).join('')+'</td>'}).join('')}<td class="r num"><b>${hm(a.t)}</b></td></tr>`).join('')+
     (list.length?'':`<tr><td colspan="9" class="mut">Nenhum motorista com extra nessa semana${only?' para esse cliente':''}.</td></tr>`)+'</tbody>';
@@ -1021,7 +1023,7 @@ let dlCap;async function salvar(blob,nome){
     if(dlCap){await dlCap.save({filename:nome,data:blob});return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const H='h',N='n',P='p',T='t';
-const filtrosTxt=()=>{const p=[];for(const [k,n] of [['mot','Motorista'],['emb','Embarcador'],['cli','Cliente'],['dst','Destino'],['tipo','Tipo']])if(F[k]!=='')p.push(n+': '+D[k][F[k]]);return p.join(' · ')||'Sem filtros'};
+const filtrosTxt=()=>{const p=[];for(const [k,n] of [['mot','Motorista'],['emb','Embarcador'],['cli','Cliente'],['dst','Destino'],['tipo','Tipo'],['perf','Perfil']])if(F[k]!=='')p.push(n+': '+D[k][F[k]]);return p.join(' · ')||'Sem filtros'};
 const semana=d=>new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','');
 const brA=d=>d?br(d)+'/'+d.slice(0,4):'';
 function aggT(rs,col,nm){return agg(rs,col).filter(a=>!isNE(D[nm][a[0]])).sort((a,b)=>b[4]-a[4]).map(a=>[D[nm][a[0]],a[2],a[3],a[1],a[4]])}
@@ -1043,11 +1045,11 @@ function dadosRelatorio(){
       rows:dias.map((d,j)=>{if(PJ&&j>=el){const e=PJ.est[j];ac+=e[0];return [brA(d),semana(d),feriado(d)||'',e[2],e[3],e[1],e[0],ac,'Previsto']}
         const x=dm.get(d)||[0,0,0],tt=x[0]+x[1]+x[2];ac+=tt;return [brA(d),semana(d),feriado(d)||'',x[0],x[1],x[2],tt,ac,'Realizado']})});
     const mdm=new Map();for(const x of md)mdm.set(x[1],(mdm.get(x[1])||0)+x[3]);
-    R.tabelas.push({nome:'Motoristas',principal:true,cols:[['Motorista',T],['Tipo',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Bruto',H],['Mdias (desconto)',H],['Líquido',H]],
-      rows:agg(rs,1).map(a=>{const m=mdm.get(a[0])||0;return [D.mot[a[0]],D.tipo[motTipo[a[0]]]||'',a[2],a[3],a[1],a[4],m,a[4]-m]}).sort((a,b)=>b[7]-a[7])});
+    R.tabelas.push({nome:'Motoristas',principal:true,cols:[['Motorista',T],['Tipo',T],['Perfil',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Bruto',H],['Mdias (desconto)',H],['Líquido',H]],
+      rows:agg(rs,1).map(a=>{const m=mdm.get(a[0])||0;return [D.mot[a[0]],D.tipo[motTipo[a[0]]]||'',perfN(motPerf[a[0]]),a[2],a[3],a[1],a[4],m,a[4]-m]}).sort((a,b)=>b[8]-a[8])});
     R.tabelas.push({nome:'Embarcadores',cols:colsT('Embarcador'),rows:aggT(rs,2,'emb')},{nome:'Clientes',cols:colsT('Cliente'),rows:aggT(rs,3,'cli')},{nome:'Destinos',cols:colsT('Destino'),rows:aggT(rs,4,'dst')});
-    R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
-      rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],nmV(D.emb[r[2]]),nmV(D.cli[r[3]]),nmV(D.dst[r[4]]),r[8],r[9],r[7],r[7]+r[8]+r[9]])});
+    R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Perfil',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
+      rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],perfN(r[11]),nmV(D.emb[r[2]]),nmV(D.cli[r[3]]),nmV(D.dst[r[4]]),r[8],r[9],r[7],r[7]+r[8]+r[9]])});
   }else if(view==='fechamento'){
     const keys=Object.keys(D.folhas).sort(),st=keys.map(folhaStats),at=folhaAtual();
     const top=(rs,col)=>{const a=topOf(rs,col,1)[0];return a?a.nm+' ('+hm(a.t)+')':''};
@@ -1071,8 +1073,8 @@ function dadosRelatorio(){
     const m=new Map();for(const r of rs){const x=v(r);if(!x)continue;let a=m.get(r[1]);if(!a)m.set(r[1],a={id:r[1],t:0,c:[0,0,0,0],d:new Map()});a.t+=x;a.c[1]+=r[7];a.c[2]+=r[8];a.c[3]+=r[9];a.d.set(r[0],(a.d.get(r[0])||0)+x)}
     const all=[...m.values()].sort((a,b)=>b.t-a.t),tt=all.reduce((s,a)=>s+a.t,0);
     R.resumo=[['Período',brA(de)+' a '+brA(ate)],['Ranking por',MN],['Filtros',R.filtros],['Soma no período',tt,H]];
-    R.tabelas.push({nome:'Ranking',principal:true,cols:[['Posição',N],['Motorista',T],['Tipo',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],[MN,H],['% do total',P],['Dias',N],['Maior dia',T],['Horas no maior dia',H]],
-      rows:all.map((a,i)=>{let bd='',bv=0;for(const [d,x] of a.d)if(x>bv){bv=x;bd=d}return [i+1,D.mot[a.id],D.tipo[motTipo[a.id]]||'',a.c[2],a.c[3],a.c[1],a.t,tt?a.t/tt:0,a.d.size,brA(bd),bv]})});
+    R.tabelas.push({nome:'Ranking',principal:true,cols:[['Posição',N],['Motorista',T],['Tipo',T],['Perfil',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],[MN,H],['% do total',P],['Dias',N],['Maior dia',T],['Horas no maior dia',H]],
+      rows:all.map((a,i)=>{let bd='',bv=0;for(const [d,x] of a.d)if(x>bv){bv=x;bd=d}return [i+1,D.mot[a.id],D.tipo[motTipo[a.id]]||'',perfN(motPerf[a.id]),a.c[2],a.c[3],a.c[1],a.t,tt?a.t/tt:0,a.d.size,brA(bd),bv]})});
     const dm=new Map();for(const r of rs)if(rkMot==null||r[1]===rkMot)dm.set(r[0],(dm.get(r[0])||0)+v(r));
     const ds=[];for(let d=rkDe;d<=rkAte;d=addDays(d,1))ds.push(d);
     R.tabelas.push({nome:'Horas por dia'+(rkMot!=null?' - '+D.mot[rkMot].split(' ')[0]:''),cols:[['Data',T],['Dia',T],['Feriado',T],[MN,H]],rows:ds.map(d=>[brA(d),semana(d),feriado(d)||'',dm.get(d)||0])});
@@ -1163,7 +1165,8 @@ function render(){
 // ---------- eventos ----------
 $('f-folha').addEventListener('change',e=>{F.folha=e.target.value;limMot=25;limLanc=50;render()});
 $('f-tipo').addEventListener('change',e=>{F.tipo=e.target.value;render()});
-$('limpar').onclick=()=>{F={folha:F.folha,mot:'',emb:'',cli:'',dst:'',tipo:''};dia='';selWk='';$('busca-mot').value='';render()};
+$('f-perf').addEventListener('change',e=>{F.perf=e.target.value;render()});
+$('limpar').onclick=()=>{F={folha:F.folha,mot:'',emb:'',cli:'',dst:'',tipo:'',perf:''};dia='';selWk='';$('busca-mot').value='';render()};
 $('busca-mot').addEventListener('input',()=>renderFolha());
 $('t-mot').addEventListener('click',e=>{const th=e.target.closest('th.s');if(th){const c=+th.dataset.c;sortMot=sortMot.c===c?{c,d:-sortMot.d}:{c,d:c===0?1:-1};return renderFolha()}const tr=e.target.closest('tr.cl');if(tr){F.mot=F.mot===tr.dataset.m?'':tr.dataset.m;render();scrollTo({top:0,behavior:'smooth'})}});
 $('t-folhas').addEventListener('click',e=>{const tr=e.target.closest('tr.cl');if(tr){selFolha=tr.dataset.f;renderFech();$('resumo').scrollIntoView({behavior:'smooth',block:'start'})}});
@@ -1212,6 +1215,10 @@ async function baixarDados(url){const res=await fetch(url,{cache:'no-store'});if
 async function versaoNuvem(){const r=await fetch(SUPA.url+'/rest/v1/estado?id=eq.1&select=atualizado',{headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key},cache:'no-store'});const j=await r.json();return j[0]?j[0].atualizado:''}
 const urlNuvem=()=>SUPA.url+'/storage/v1/object/public/dados/data.json?v='+encodeURIComponent(versao||Date.now());
 function prepararDados(){
+  if(!D.perf){D.perf=['SEM PERFIL'];for(const r of D.rows)r[11]=0}
+  for(const r of D.rows)if(r[11]==null)r[11]=0;
+  $('l-perf').style.display=D.perf.length>1?'':'none';
+  {const pc=new Map();for(const r of D.rows){const k=r[1]+'|'+r[11];pc.set(k,(pc.get(k)||0)+1)}motPerf=[];for(const [k,n] of pc){const [m,p]=k.split('|');if(motPerf[m]==null||n>(pc.get(m+'|'+motPerf[m])||0))motPerf[m]=+p}}
   for(const k of KS)nameIx[k]=new Map(D[k].map((n,i)=>[n,i]));
   const tc=new Map();for(const r of D.rows){const k=r[1]+'|'+r[5];tc.set(k,(tc.get(k)||0)+1)}
   for(const [k,n] of tc){const [m,t]=k.split('|');if(motTipo[m]==null||n>(tc.get(m+'|'+motTipo[m])||0))motTipo[m]=+t}
