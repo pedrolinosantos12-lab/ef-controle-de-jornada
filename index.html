@@ -123,6 +123,7 @@ nav a[aria-current=page]{background:var(--brand);color:#fff}
   <a href="#semanas">Embarcadores por semana</a>
   <a href="#ranking">Ranking, clientes e calendário</a>
   <a href="#detalhe">Relatório detalhado por dia</a>
+  <a href="#alertas">Alerta de horas por motorista</a>
   <button type="button" id="nav-metas" style="justify-content:flex-start;border:0;background:transparent;font-weight:600;padding:12px 14px">◎ Configurar metas</button>
 </nav>
 
@@ -235,7 +236,6 @@ tbody tr.cl{cursor:pointer}tbody tr.cl:hover,tbody tr.sel{background:var(--grid)
 .al-vazio{font-size:13px;color:var(--mut);padding:6px}
 @media(max-width:900px){.al-g{grid-template-columns:minmax(0,1fr)}}
 </style>
-<div class="card alertas" id="alertas" hidden></div>
 <style>
 .proj{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;margin-bottom:14px}
 .proj .pv{font-family:"Inter Tight",sans-serif;font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1.05;color:var(--brand)}
@@ -513,6 +513,7 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
  .dsum{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<section class="view" id="v-alertas" hidden><div class="card alertas" id="alertas"></div></section>
 <section class="view" id="v-detalhe" hidden>
 <div class="det-top">
   <div class="card"><h2>Escolha os dias</h2><div class="mut sm">Clique num dia · <b>Ctrl + clique</b> (ou "Escolher vários") para somar dias · fundo amarelo = feriado</div>
@@ -573,7 +574,7 @@ const SER=[{k:2,n:'Extra 50%',c:'var(--s50)'},{k:3,n:'Extra 100%',c:'var(--s100)
 const perfN=i=>{const n=D&&D.perf?D.perf[i]:'';return !n||n==='SEM PERFIL'?'':n};
 const isNE=n=>n==='NÃO ENCONTRADO',nmV=n=>isNE(n)?'':n;
 const UNK=new Set(['NÃO ENCONTRADO','NÃO INFORMADO','SEM NOME']);
-const VIEWS=['folha','fechamento','semanas','ranking','detalhe'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
+const VIEWS=['folha','fechamento','semanas','ranking','detalhe','alertas'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
 let selDias=[],selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:'',perf:''},sortMot={c:6,d:-1},limMot=25,limLanc=50,selFolha='',view='folha',motTipo=[],motPerf=[],nameIx={};
 const tip=$('tip');
 function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.max(8,e.clientY-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -703,7 +704,6 @@ function renderFolha(){
   const drawKpis=(t,tm,nmd,nm,tit,sub,diaSel)=>{$('kpis').innerHTML=`<div class="card kpi big${diaSel?' kd':''}"><div class="l mut">${tit}</div><div class="v num">${hm(t[0]-tm)}</div><div class="mut sm">${sub}</div></div>`+
     SER.map(s=>`<div class="card kpi${diaSel?' kd':''}"><div class="l mut"><i class="dot" style="background:${s.c}"></i>${s.n}${diaSel?(selDias.length>1?' na seleção':' no dia'):''}</div><div class="v num">${hm(t[s.k])}</div><div class="mut sm">${t[0]?Math.round(t[s.k]/t[0]*100):0}% do bruto</div></div>`).join('')+
     `<div class="card kpi${diaSel?' kd':''}"><div class="l mut"><i class="dot" style="background:var(--md)"></i>Horas Mdias${diaSel?(selDias.length>1?' na seleção':' no dia'):''}</div><div class="v num">${hm(-tm)}</div><div class="mut sm">${nmd} registro${nmd==1?'':'s'} · pagas pela Mdias</div></div>`};
-  renderAlertas();
   drawKpis(t,tm,md.length,nm,'Total líquido na folha',`Bruto ${hm(t[0])} − Mdias ${hm(tm)} · ${nm} motorista${nm==1?'':'s'}${last?' · último lançamento '+br(last):''}`,false);
   const idx=new Map(dias.map((d,i)=>[iso(d),i])),daily=dias.map(d=>[iso(d),0,0,0]);
   for(const r of rs){const i=idx.get(r[0]);if(i!=null){daily[i][1]+=r[7];daily[i][2]+=r[8];daily[i][3]+=r[9]}}
@@ -1133,18 +1133,19 @@ function alertaMap(folha){folha=folha||F.folha;const c=alCfg(),key=folha+'|'+JSO
     let quando='';if(n<3&&el&&rest>0){const falta=c.a3*60-v,dd=Math.ceil(falta/(v/el));if(dd<=rest&&v>0)quando=br(dias[el-1+dd])}
     if(n)m.set(id,{n,t:v,proj:pr,ult:ult[id],quando,rot:n===3?'+'+c.a3+'h':n===2?'+'+c.a2+'h':'≈'+c.a2+'h'})}
   _alc={k:key,m};return m}
+function renderAlView(){$('titulo').textContent='Alerta de horas extras';$('sub').textContent='Folha '+D.folhas[F.folha]+' · motoristas perto ou acima do limite';renderAlertas()}
 function renderAlertas(){const c=alCfg(),m=alertaMap(),el=$('alertas');
   const okF=id=>(F.mot===''||fs('mot').has(id))&&(F.tipo===''||fs('tipo').has(motTipo[id]))&&(F.perf===''||fs('perf').has(motPerf[id]));
   const ls=[...m.entries()].filter(([id])=>okF(id)).map(([id,a])=>({id,...a})).sort((a,b)=>b.t-a.t);
   const n2=[...m.values()].filter(a=>a.n>=2).length;$('btn-alerta').hidden=!n2;$('alerta-n').textContent=n2;$('btn-alerta').setAttribute('aria-label',n2+' motoristas com 60 horas ou mais');
-  if(!ls.length){el.hidden=true;return}el.hidden=false;
+
   const fim=br(iso(folhaRange(F.folha).at(-1)));
   const item=a=>{const pct=Math.min(100,a.t/60/(c.a3*1.15)*100),cor=a.n===3?'#d92d20':a.n===2?'#f79009':'#eaaa08';
     return `<div class="al-i" tabindex="0" data-m="${a.id}"><span class="nm">${esc(D.mot[a.id])}</span><b class="num">${hm(a.t)}</b>
       <span class="tr"><i style="width:${pct}%;background:${cor}"></i><b style="left:${c.a2/(c.a3*1.15)*100}%"></b><b style="left:${100/1.15}%"></b></span>
       <span class="sm">${esc([D.tipo[motTipo[a.id]],perfN(motPerf[a.id])].filter(Boolean).join(' · '))} · último dia ${br(a.ult)} · no ritmo dele fecha com <b>${hm(a.proj)}</b>${a.quando?` · passa de ${c.a3}h por volta de <b>${a.quando}</b>`:''}</span></div>`};
   const col=(n,tit,ds)=>{const xs=ls.filter(a=>a.n===n);return `<div class="al-c n${n}"><h3>${tit} · ${xs.length}</h3><div class="ds">${ds}</div>${xs.map(item).join('')||'<div class="al-vazio">Ninguém nesta faixa.</div>'}</div>`};
-  el.innerHTML=`<div class="head"><div><h2>Alerta de horas extras · ${esc(D.folhas[F.folha])}</h2><div class="mut sm">Soma de 50% + 100% + interjornada de cada motorista na folha (até ${fim}) · clique no nome para filtrar · limites em ◎ Metas</div></div></div>
+  el.innerHTML=`<div class="head"><div><h2>Alerta de horas extras · ${esc(D.folhas[F.folha])}</h2><div class="mut sm">Soma de 50% + 100% + interjornada de cada motorista na folha (até ${fim}) · clique no nome para ver as horas dele · limites em ◎ Metas</div></div></div>
     <div class="al-g">${col(3,'Acima de '+c.a3+'h','Retirar da programação')}${col(2,'Entre '+c.a2+'h e '+c.a3+'h','Atenção: perto do limite de '+c.a3+'h')}${col(1,'Próximos de '+c.a2+'h','De '+c.a1+'h a '+c.a2+'h: evitar novas viagens longas')}</div>`}
 const alBadge=id=>{const a=D&&alertaMap().get(id);return a?`<span class="al a${a.n}" title="${hm(a.t)} na folha">${a.rot}</span>`:''};
 // ---------- relatório detalhado ----------
@@ -1224,6 +1225,11 @@ function dadosRelatorio(){
     R.tabelas.push({nome:'Embarcadores',cols:colsT('Embarcador'),rows:aggT(rs,2,'emb')},{nome:'Clientes',cols:colsT('Cliente'),rows:aggT(rs,3,'cli')},{nome:'Destinos',cols:colsT('Destino'),rows:aggT(rs,4,'dst')});
     R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Perfil',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
       rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],perfN(r[11]),nmV(D.emb[r[2]]),nmV(D.cli[r[3]]),nmV(D.dst[r[4]]),r[8],r[9],r[7],r[7]+r[8]+r[9]])});
+  }else if(view==='alertas'){
+    const c=alCfg(),ls=[...alertaMap().entries()].map(([id,a])=>({id,...a})).sort((a,b)=>b.t-a.t);
+    R.resumo=[['Folha',D.folhas[F.folha]],['Acima de '+c.a3+'h',ls.filter(a=>a.n===3).length,N],['Entre '+c.a2+'h e '+c.a3+'h',ls.filter(a=>a.n===2).length,N],['De '+c.a1+'h a '+c.a2+'h',ls.filter(a=>a.n===1).length,N]];
+    R.tabelas.push({nome:'Alertas',principal:true,cols:[['Motorista',T],['Tipo',T],['Perfil',T],['Faixa',T],['Horas na folha',H],['Previsão no dia 25',H],['Último dia',T],['Passa de '+c.a3+'h por volta de',T]],
+      rows:ls.map(a=>[D.mot[a.id],D.tipo[motTipo[a.id]],perfN(motPerf[a.id]),a.n===3?'Acima de '+c.a3+'h — retirar':a.n===2?'Entre '+c.a2+'h e '+c.a3+'h':'Próximo de '+c.a2+'h',a.t,a.proj,brA(a.ult),a.quando||''])});
   }else if(view==='detalhe'){
     const rs=detRows(),t=tot(rs),al=alertaMap();
     R.resumo=[['Folha',D.folhas[F.folha]],['Dias',detDias.map(brA).join(', ')],['Filtros',R.filtros],['Total de extra',t[0],H],['Extra 50%',t[2],H],['Extra 100%',t[3],H],['Interjornada',t[1],H],['Motoristas',new Set(rs.map(r=>r[1])).size,N]];
@@ -1337,8 +1343,8 @@ function render(){
   $('l-folha').style.display=view==='fechamento'?'none':'';
   for(const k in charts)delete charts[k];
   fillFilters();
-  if(view!=='folha')try{renderAlertas()}catch(e){}
-  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet})[view]();
+  if(view!=='alertas')try{renderAlertas()}catch(e){}
+  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView})[view]();
   contar();
 }
 
@@ -1385,8 +1391,8 @@ $('menu-btn').onclick=()=>menu(true);$('menu-x').onclick=ov.onclick=()=>menu(fal
 nav.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('open'))menu(false)});
 $('btn-metas').onclick=()=>{if(D)abrirMetas()};
-$('btn-alerta').onclick=()=>{if(view!=='folha')location.hash='folha';setTimeout(()=>$('alertas').scrollIntoView({behavior:'smooth',block:'start'}),view==='folha'?0:300)};
-$('alertas').addEventListener('click',e=>{const it=e.target.closest('.al-i');if(it){togF('mot',it.dataset.m,isMulti(e));render();scrollTo({top:0,behavior:'smooth'})}});
+$('btn-alerta').onclick=()=>{location.hash='alertas'};
+$('alertas').addEventListener('click',e=>{const it=e.target.closest('.al-i');if(it){F.mot=String(it.dataset.m);location.hash='folha';render();scrollTo({top:0,behavior:'smooth'})}});
 $('alertas').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('.al-i')?.click()});$('nav-metas').onclick=()=>{menu(false);if(D)abrirMetas()};
 function route(){const h=location.hash.slice(1);view=h==='clientes'?'ranking':VIEWS.includes(h)?h:'folha';if(D)render()}
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
