@@ -93,15 +93,26 @@ def perfis_veiculo(wb):
     """Lê a aba Programação de Entregas: perfil do veículo por (dia, motorista) e o perfil mais usado de cada motorista."""
     nome_aba = next((n for n in wb.sheetnames if chave_nome(n).startswith('PROGRAMACAO DE ENTREGAS')), None)
     if not nome_aba:
-        return {}, {}
+        return {}, {}, {}
     it = wb[nome_aba].iter_rows(values_only=True)
     h = [chave_nome(x) if x else '' for x in next(it)]
     try:
         iD, iP, iM = h.index('DATA'), h.index('PERFIL VEICULO'), h.index('MOTORISTA')
     except ValueError:
-        return {}, {}
+        return {}, {}, {}
+    col = lambda nome: h.index(nome) if nome in h else None
+    iS, iR, iC, iDs, iE = col('DATA SAIDA DO VEICULO'), col('REMESSA'), col('CLIENTE'), col('CIDADE DESTINO'), col('EMBARCADOR')
+    txt = lambda r, i: ' '.join(str(r[i]).split()).upper() if i is not None and i < len(r) and r[i] not in (None, '') else ''
+    viagens = collections.defaultdict(list)
     dia, freq = {}, collections.defaultdict(collections.Counter)
     for r in it:
+        if len(r) > iM and r[iM]:
+            v = (txt(r, iR), txt(r, iC), txt(r, iDs), txt(r, iE))
+            if any(v):
+                mm = chave_nome(r[iM])
+                for dd in {r[i] for i in (iS, iD) if i is not None and i < len(r) and isinstance(r[i], datetime.datetime)}:
+                    if v not in viagens[(dd.strftime('%Y-%m-%d'), mm)]:
+                        viagens[(dd.strftime('%Y-%m-%d'), mm)].append(v)
         if len(r) <= max(iD, iP, iM) or not r[iM] or not r[iP]:
             continue
         p = ' '.join(str(r[iP]).split()).upper()
@@ -111,7 +122,7 @@ def perfis_veiculo(wb):
         freq[m][p] += 1
         if isinstance(r[iD], datetime.datetime):
             dia[(r[iD].strftime('%Y-%m-%d'), m)] = p
-    return dia, {m: c.most_common(1)[0][0] for m, c in freq.items()}
+    return dia, {m: c.most_common(1)[0][0] for m, c in freq.items()}, viagens
 
 
 def achar_motorista(m, conhecidos, cache):
@@ -132,7 +143,8 @@ def achar_motorista(m, conhecidos, cache):
 
 def montar_dados(caminho, salvo_em):
     wb = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
-    perf_dia, perf_mot = perfis_veiculo(wb)
+    perf_dia, perf_mot, viagens = perfis_veiculo(wb)
+    conhecidos = set(perf_mot) | {m for (_, m) in viagens}
     cache_nomes = {}
     ws = wb['Hs. Lotação']
     it = ws.iter_rows(values_only=True)
@@ -156,8 +168,23 @@ def montar_dados(caminho, salvo_em):
     def semana(d):
         return (d - datetime.timedelta(days=(d.weekday() + 1) % 7)).strftime('%Y-%m-%d')
 
+    def viagem_do(dia_iso, motorista):
+        """Remessas, clientes, destinos e embarcadores da Programação no dia (ou no dia antes/depois)."""
+        m = achar_motorista(chave_nome(motorista), conhecidos, cache_nomes)
+        if m is None:
+            return 0
+        d0 = datetime.date.fromisoformat(dia_iso)
+        for delta in (0, -1, 1):
+            vs = viagens.get(((d0 + datetime.timedelta(days=delta)).isoformat(), m))
+            if vs:
+                junta = lambda i: ', '.join(dict.fromkeys(x[i] for x in vs if x[i]))
+                return [junta(0), junta(1), junta(2), junta(3)]
+        return 0
+
     def perfil_do(dia_iso, motorista):
-        m = achar_motorista(chave_nome(motorista), perf_mot, cache_nomes)
+        m = achar_motorista(chave_nome(motorista), conhecidos, cache_nomes)
+        if m is not None and m not in perf_mot:
+            m = None
         if m is None:
             return 'SEM PERFIL'
         return perf_dia.get((dia_iso, m)) or perf_mot[m]
@@ -182,7 +209,8 @@ def montar_dados(caminho, salvo_em):
                      code('cli', limpar(r[I['cliente']], 'NÃO INFORMADO')),
                      code('dst', limpar(r[I['Destino']], 'NÃO INFORMADO')),
                      code('tipo', limpar(r[I['Tipo']], 'NÃO INFORMADO')), fk, a, b, c, w,
-                     code('perf', perfil_do(d.strftime('%Y-%m-%d'), r[I['Motorista']]))])
+                     code('perf', perfil_do(d.strftime('%Y-%m-%d'), r[I['Motorista']])),
+                     viagem_do(d.strftime('%Y-%m-%d'), r[I['Motorista']])])
 
     weeks = {}
     for w in sorted(set(r[10] for r in rows)):
