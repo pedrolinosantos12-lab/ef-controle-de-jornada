@@ -124,6 +124,7 @@ nav a[aria-current=page]{background:var(--brand);color:#fff}
   <a href="#ranking">Ranking, clientes e calendário</a>
   <a href="#detalhe">Relatório detalhado por dia</a>
   <a href="#alertas">Alerta de horas por motorista</a>
+  <a href="#nomes">Nomes unificados</a>
   <button type="button" id="nav-metas" style="justify-content:flex-start;border:0;background:transparent;font-weight:600;padding:12px 14px">◎ Configurar metas</button>
 </nav>
 
@@ -513,6 +514,7 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
  .dsum{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<section class="view" id="v-nomes" hidden><div id="nomes-c"></div></section>
 <section class="view" id="v-alertas" hidden><div class="card alertas" id="alertas"></div></section>
 <section class="view" id="v-detalhe" hidden>
 <div class="det-top">
@@ -574,7 +576,7 @@ const SER=[{k:2,n:'Extra 50%',c:'var(--s50)'},{k:3,n:'Extra 100%',c:'var(--s100)
 const perfN=i=>{const n=D&&D.perf?D.perf[i]:'';return !n||n==='SEM PERFIL'?'':n};
 const isNE=n=>n==='NÃO ENCONTRADO',nmV=n=>isNE(n)?'':n;
 const UNK=new Set(['NÃO ENCONTRADO','NÃO INFORMADO','SEM NOME']);
-const VIEWS=['folha','fechamento','semanas','ranking','detalhe','alertas'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
+const VIEWS=['folha','fechamento','semanas','ranking','detalhe','alertas','nomes'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
 let selDias=[],selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:'',perf:''},sortMot={c:6,d:-1},limMot=25,limLanc=50,selFolha='',view='folha',motTipo=[],motPerf=[],nameIx={};
 const tip=$('tip');
 function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.max(8,e.clientY-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -1225,6 +1227,9 @@ function dadosRelatorio(){
     R.tabelas.push({nome:'Embarcadores',cols:colsT('Embarcador'),rows:aggT(rs,2,'emb')},{nome:'Clientes',cols:colsT('Cliente'),rows:aggT(rs,3,'cli')},{nome:'Destinos',cols:colsT('Destino'),rows:aggT(rs,4,'dst')});
     R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Perfil',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
       rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],perfN(r[11]),nmV(D.emb[r[2]]),nmV(D.cli[r[3]]),nmV(D.dst[r[4]]),r[8],r[9],r[7],r[7]+r[8]+r[9]])});
+  }else if(view==='nomes'){
+    R.resumo=[['O que é','Variações de digitação unificadas no painel']];
+    for(const [k,t] of [['dst','Destinos'],['cli','Clientes'],['emb','Embarcadores']])R.tabelas.push({nome:t,principal:k==='dst',cols:[['Fica como',T],['Variações encontradas',T]],rows:UNIF[k].juntos.map(g=>{const n=UNIF[k].mapa.get(chaveNome(g[0]));return [n,g.filter(v=>v!==n).join(' · ')]})});
   }else if(view==='alertas'){
     const c=alCfg(),ls=[...alertaMap().entries()].map(([id,a])=>({id,...a})).sort((a,b)=>b.t-a.t);
     R.resumo=[['Folha',D.folhas[F.folha]],['Acima de '+c.a3+'h',ls.filter(a=>a.n===3).length,N],['Entre '+c.a2+'h e '+c.a3+'h',ls.filter(a=>a.n===2).length,N],['De '+c.a1+'h a '+c.a2+'h',ls.filter(a=>a.n===1).length,N]];
@@ -1337,14 +1342,14 @@ function contar(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)retu
     const passo=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=pre+hm(de+(alvo-de)*e);if(p<1)requestAnimationFrame(passo)};requestAnimationFrame(passo)})}
 function folhaAtual(){const h=new Date();let m=h.getMonth()+1+(h.getDate()>=26?1:0),y=h.getFullYear();if(m>12){m=1;y++}return `${y}-${String(m).padStart(2,'0')}`}
 function render(){
-  try{localStorage.setItem('he-filtros',JSON.stringify(F))}catch(e){}
+  try{localStorage.setItem('he-filtros2',JSON.stringify(F))}catch(e){}
   for(const a of document.querySelectorAll('#tabs a')){if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
   for(const v of VIEWS)$('v-'+v).hidden=v!==view;
   $('l-folha').style.display=view==='fechamento'?'none':'';
   for(const k in charts)delete charts[k];
   fillFilters();
   if(view!=='alertas')try{renderAlertas()}catch(e){}
-  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView})[view]();
+  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView,nomes:renderNomes})[view]();
   contar();
 }
 
@@ -1405,7 +1410,46 @@ async function baixarDados(url){const res=await fetch(url,{cache:'no-store'});if
     return JSON.parse(new TextDecoder().decode(buf))}
 async function versaoNuvem(){const r=await fetch(SUPA.url+'/rest/v1/estado?id=eq.1&select=atualizado',{headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key},cache:'no-store'});const j=await r.json();return j[0]?j[0].atualizado:''}
 const urlNuvem=()=>SUPA.url+'/storage/v1/object/public/dados/data.json?v='+encodeURIComponent(versao||Date.now());
+// ---------- unificar nomes digitados de jeitos diferentes ----------
+const chaveNome=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim().replace(/\bS A\b/g,'SA').replace(/\bSTA\b/g,'SANTA').replace(/\bVL\b/g,'VILA').replace(/\bD OESTE\b/g,'DO OESTE').replace(/\bE (CIA|IND|PARTICIPACOES)\b/g,'$1').replace(/ /g,'');
+function lev(a,b){if(a===b)return 0;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+const UNIF={},LIVRES=new Set(['SA','S','LTDA','LTD','LT','L','ME','EPP','CIA','E','DE','DO','DA','DOS','DAS','COM']);
+const tok=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim().split(' ');
+function unificarNomes(){
+  for(const k of ['emb','cli','dst']){
+    const VOC=new Map();for(const kk of ['emb','cli','dst'])for(const nm of D[kk])for(const t of new Set(tok(nm)))VOC.set(t,(VOC.get(t)||0)+1);
+    const col=COL[k],n=D[k].length,uso=new Array(n).fill(0);for(const r of D.rows)uso[r[col]]++;
+    const ch=D[k].map(chaveNome),pai=[...Array(n).keys()],raiz=i=>{while(pai[i]!==i)i=pai[i]=pai[pai[i]];return i},une=(a,b)=>{a=raiz(a);b=raiz(b);if(a!==b)pai[b]=a};
+    const porCh=new Map();ch.forEach((c,i)=>{if(!c)return;if(porCh.has(c))une(porCh.get(c),i);else porCh.set(c,i)});
+    // erros de digitação: mesma chave a até 1 letra (nomes curtos) ou 2 letras (nomes longos), mesmo começo
+    const us=[...porCh.entries()];
+    for(let x=0;x<us.length;x++)for(let y=x+1;y<us.length;y++){const [a,i]=us[x],[b,j]=us[y];if(a.length<8||b.length<8||a.slice(0,4)!==b.slice(0,4)||Math.abs(a.length-b.length)>2)continue;
+      const lim=Math.min(a.length,b.length)>=16?2:1;if(lev(a,b)>lim)continue;
+      const ta=new Set(tok(D[k][i])),tb=new Set(tok(D[k][j])),dif=[...ta].filter(t=>!tb.has(t)).concat([...tb].filter(t=>!ta.has(t)));
+      if(dif.some(t=>t.length<=3&&!LIVRES.has(t)))continue; // ex.: SÃO PAULO (ZS) × (ZL) são lugares diferentes
+      une(i,j)}
+    const grp=new Map();for(let i=0;i<n;i++){const r=raiz(i);if(!grp.has(r))grp.set(r,[]);grp.get(r).push(i)}
+    const nomes=[],novo=new Array(n),mapa=new Map(),juntos=[];
+    for(const g of grp.values()){const acento=i=>/[À-ÿ]/.test(D[k][i])?1:0;
+      // escrita vencedora: a forma mais usada (somando as variações de acento/pontuação); dentro dela, a versão com acento
+      // a escrita "mais correta" é a que usa as palavras mais comuns no conjunto (evita TRANSFERNCIA, IMPORTA CAO, P RODUTOS…)
+      const nota=i=>{const t=tok(D[k][i]).filter(Boolean);return t.reduce((s,x)=>s+Math.log(VOC.get(x)||1),0)/Math.max(1,t.length)};
+      const raras=i=>tok(D[k][i]).filter(x=>x&&(VOC.get(x)||0)<=2).length;
+      const top=g.slice().sort((a,b)=>(raras(a)-raras(b))||(nota(b)-nota(a))||(uso[b]-uso[a]))[0],mesma=g.filter(i=>ch[i]===ch[top]);
+      const vis=mesma.slice().sort((a,b)=>(raras(a)-raras(b))||(acento(b)-acento(a))||(nota(b)-nota(a))||(uso[b]-uso[a]))[0];
+      const id=nomes.length;nomes.push(D[k][vis]);for(const i of g){novo[i]=id;mapa.set(ch[i],D[k][vis])}if(g.length>1)juntos.push(g.map(i=>D[k][i]))}
+    for(const r of D.rows)r[col]=novo[r[col]];D[k]=nomes;UNIF[k]={mapa,juntos};
+  }
+  const fx=(k,s)=>s?[...new Set(String(s).split(', ').map(p=>UNIF[k].mapa.get(chaveNome(p))||p))].join(', '):s;
+  for(const r of D.rows){const v=r[12];if(Array.isArray(v)){v[1]=fx('cli',v[1]);v[2]=fx('dst',v[2]);v[3]=fx('emb',v[3])}}
+}
+function renderNomes(){
+  $('titulo').textContent='Nomes unificados';$('sub').textContent='Variações de digitação que o sistema junta automaticamente';
+  const bl=(k,t)=>{const js=UNIF[k].juntos.map(g=>({g,n:UNIF[k].mapa.get(chaveNome(g[0]))})).sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'));
+    return `<div class="card sec"><h2>${t} · ${js.length} unificados</h2><div class="scroll"><table><thead><tr><th>Fica como</th><th>Variações encontradas na planilha</th></tr></thead><tbody>${js.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="mut">${x.g.filter(v=>v!==x.n).map(esc).join(' · ')}</td></tr>`).join('')||'<tr><td colspan=2 class="mut">Nenhuma variação encontrada.</td></tr>'}</tbody></table></div></div>`};
+  $('nomes-c').innerHTML=`<div class="card sec"><div class="mut">Nomes iguais escritos com ou sem acento, vírgula, ponto, barra, espaço a mais, "S/A" × "SA", ou com 1 a 2 letras trocadas viram um só. Siglas diferentes continuam separadas (ex.: SÃO PAULO (ZS) e SÃO PAULO (ZL)). A planilha não é alterada; a correção vale para o painel e para os downloads.</div></div>`+bl('dst','Destinos')+bl('cli','Clientes')+bl('emb','Embarcadores')}
 function prepararDados(){
+  unificarNomes();
   if(!D.perf){D.perf=['SEM PERFIL'];for(const r of D.rows)r[11]=0}
   for(const r of D.rows)if(r[11]==null)r[11]=0;
   $('l-perf').style.display=D.perf.length>1?'':'none';
@@ -1415,7 +1459,7 @@ function prepararDados(){
   for(const [k,n] of tc){const [m,t]=k.split('|');if(motTipo[m]==null||n>(tc.get(m+'|'+motTipo[m])||0))motTipo[m]=+t}
   const keys=Object.keys(D.folhas).sort();
   $('f-folha').innerHTML=keys.slice().reverse().map(k=>`<option value="${k}">${esc(D.folhas[k])}</option>`).join('');
-  try{const s=JSON.parse(localStorage.getItem('he-filtros')||'null');if(s&&D.folhas[s.folha])F=Object.assign(F,s);for(const k of KS)if(F[k]!==''){F[k]=String(F[k]).split(',').filter(i=>i!==''&&D[k][i]!=null).join(',')}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem('he-filtros2')||'null');if(s&&D.folhas[s.folha])F=Object.assign(F,s);for(const k of KS)if(F[k]!==''){F[k]=String(F[k]).split(',').filter(i=>i!==''&&D[k][i]!=null).join(',')}}catch(e){}
   const at=folhaAtual();if(!D.folhas[F.folha])F.folha=D.folhas[at]?at:keys.at(-1);
   $('f-folha').value=F.folha;
   $('status').textContent='Planilha salva em '+D.gerado;
