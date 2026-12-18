@@ -148,21 +148,43 @@ def _cab(v):
 
 
 COLS_ACOMP = {  # campo: nomes aceitos no cabeçalho (sem acento, maiúsculo)
-    'data': ['DATA', 'DIA'], 'mot': ['MOTORISTA', 'NOME'], 'ini': ['HORARIO INICIO', 'INICIO', 'INICIO DE JORNADA'],
-    'prev': ['JORNADA', 'FIM PREVISTO'], 'perc': ['T PERCURSO', 'TEMPO DE PERCURSO'],
-    'cheg': ['NO CLIENTE', 'CHEGADA NO CLIENTE', 'CHEGADA'], 'said': ['SAIDA DO CLIENTE', 'SAIDA'],
-    'tcli': ['T CLIENTE', 'TEMPO NO CLIENTE', 'TOTAL NO CLIENTE', 'TOTAL DE HORAS NO CLIENTE'],
-    'dini': ['DESCARGA', 'INICIO DE DESCARGA'], 'dfim': ['FIM DE DESCARGA', 'FIM DA DESCARGA'],
-    'tdesc': ['T DESCARGA', 'TEMPO DE DESCARGA'], 'ped': ['PEDIDO DE DESCARGA'],
-    'sol': ['DESC SOLICITADA', 'DESCARGA SOLICITADA'], 'tsol': ['T SOLICITACAO', 'TEMPO DE SOLICITACAO', 'T PEDIDO DE DESCARGA'],
-    'fim': ['FIM DE JORNADA', 'FIM DA JORNADA'], 'op': ['OPERACAO', 'OPERACAO 1'], 'op2': ['OPERACAO 2'],
-    'oc': ['OCORRENCIA', 'OCORRENCIAS'], 'ocab': ['OCORRENCIA ABERTA', 'ABERTURA DA OCORRENCIA'],
-    'ocfim': ['FIM DE TRATATIVA', 'FIM DA TRATATIVA'], 'toc': ['TEMP DE OCORRENCIA', 'TEMPO DE OCORRENCIA'],
-    'obs': ['OBSERVACAO', 'OBSERVACOES', 'OBS'], 'rem': ['REMESSA', 'REMESSAS', 'NOTAS / REMESSA'],
-    'cli': ['CLIENTE'], 'dst': ['DESTINO'],
+    'data': ['DIA', 'DATA'], 'mot': ['MOTORISTA', 'NOME'], 'grupo': ['OPERACAO', 'GRUPO'],
+    'rem': ['REMESSA', 'REMESSAS', 'NOTAS / REMESSA'], 'carr': ['EMBARCADOR / CARREGAMENTO', 'CARREGAMENTO', 'EMBARCADOR'],
+    'cli': ['CLIENTE'], 'dst': ['DESTINO'], 'agenda': ['AGENDA', 'AGENDAMENTO'],
+    'cheg': ['CHEGADA NO CLIENTE', 'NO CLIENTE', 'CHEGADA'], 'said': ['SAIDA DO CLIENTE', 'SAIDA'],
+    'hcli': ['HORAS NO CLIENTE', 'T CLIENTE', 'TEMPO NO CLIENTE'], 'dias': ['DIAS NO CLIENTE'],
+    'rota': ['EM ROTA ATE O CLIENTE', 'T PERCURSO', 'TEMPO EM ROTA'], 'hped': ['HORAS PEDIDO DE DESCARGA', 'T SOLICITACAO'],
+    'qped': ['QTD PEDIDOS DE DESCARGA'], 'qoc': ['QTD OCORRENCIAS'], 'hoc': ['HORAS EM OCORRENCIA', 'TEMP DE OCORRENCIA'],
+    'oc': ['OCORRENCIAS', 'OCORRENCIA'], 'aberto': ['AINDA EM ABERTO', 'EM ABERTO'], 'obs': ['OBSERVACAO', 'OBSERVACOES', 'OBS'],
 }
-CAMPOS_ACOMP = ['data', 'mot', 'ini', 'prev', 'fim', 'perc', 'cheg', 'said', 'tcli', 'dini', 'dfim', 'tdesc',
-                'ped', 'sol', 'tsol', 'op', 'op2', 'oc', 'ocab', 'ocfim', 'toc', 'obs']
+CAMPOS_ACOMP = ['data', 'mot', 'grupo', 'rem', 'carr', 'cli', 'dst', 'agenda', 'cheg', 'said', 'hcli', 'dias',
+                'rota', 'hped', 'qped', 'qoc', 'hoc', 'oc', 'aberto', 'obs']
+TIPO_ACOMP = {'agenda': 'dh', 'cheg': 'dh', 'said': 'dh', 'hcli': 'dur', 'rota': 'dur', 'hped': 'dur', 'hoc': 'dur',
+              'dias': 'int', 'qped': 'int', 'qoc': 'int'}
+
+
+def _dur(v):
+    """Duração em minutos (aceita hora, timedelta, número do Excel ou texto 'hh:mm')."""
+    if v is None or v == '':
+        return None
+    if isinstance(v, datetime.timedelta):
+        return round(v.total_seconds() / 60)
+    if isinstance(v, datetime.time):
+        return v.hour * 60 + v.minute + round(v.second / 60)
+    if isinstance(v, datetime.datetime):  # duração > 24 h gravada como data do Excel (1900-01-xx)
+        if v.year < 1901:
+            return round((v - datetime.datetime(1899, 12, 30)).total_seconds() / 60)
+        return None
+    if isinstance(v, (int, float)):
+        return round(float(v) * 1440) if 0 <= v < 60 else None
+    m = re.match(r'^(\d{1,4}):(\d\d)', str(v).strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def _dh(v):
+    if isinstance(v, datetime.datetime):
+        return v.strftime('%Y-%m-%d %H:%M')
+    return None
 
 
 def _hora(v):
@@ -207,7 +229,8 @@ def ler_operacao(v):
 
 
 def montar_acomp(wb, mots):
-    aba = next((n for n in wb.sheetnames if _cab(n).startswith('ACOMP')), None)
+    aba = next((n for n in wb.sheetnames if _cab(n).startswith('ACOMPANHAMENTO')), None) \
+        or next((n for n in wb.sheetnames if _cab(n).startswith('ACOMP')), None)
     if aba is None:
         return None
     it = wb[aba].iter_rows(values_only=True)
@@ -219,7 +242,7 @@ def montar_acomp(wb, mots):
                 col[campo] = cab.index(n)
                 break
     if 'data' not in col or 'mot' not in col:
-        log(f'Aba {aba}: não achei as colunas Data e Motorista; casos do dia não enviados.')
+        log(f'Aba {aba}: não achei as colunas Dia e Motorista; casos do dia não enviados.')
         return None
     chaves = {chave_nome(n): i for i, n in enumerate(mots)}
     cache = {}
@@ -233,20 +256,16 @@ def montar_acomp(wb, mots):
         k = achar_motorista(chave_nome(nome), set(chaves), cache)
         x = [d.strftime('%Y-%m-%d'), chaves[k] if k is not None else nome]
         for c in CAMPOS_ACOMP[2:]:
-            v = g(c)
-            if c in ('op', 'op2'):
-                op = ler_operacao(v)
-                if c == 'op' and isinstance(op, list):  # remessa/cliente/destino em colunas próprias, se houver
-                    for i, cc in ((1, 'rem'), (2, 'cli'), (3, 'dst')):
-                        if not op[i] and g(cc):
-                            op[i] = _txt(g(cc), 120)
-                x.append(op)
-            elif c in ('oc', 'obs'):
-                x.append(_txt(v) or 0)
+            v, t = g(c), TIPO_ACOMP.get(c)
+            if t == 'dh':
+                x.append(_dh(v))
+            elif t == 'dur':
+                x.append(_dur(v))
+            elif t == 'int':
+                x.append(int(v) if isinstance(v, (int, float)) else None)
             else:
-                x.append(_hora(v))
-        if any(v not in (None, 0, '') for v in x[2:]):
-            linhas.append(x)
+                x.append(_txt(v, 1500 if c == 'oc' else 200) or 0)
+        linhas.append(x)
     log(f'Aba {aba}: {len(linhas)} registros de acompanhamento.')
     return {'aba': aba, 'campos': CAMPOS_ACOMP, 'linhas': linhas}
 
