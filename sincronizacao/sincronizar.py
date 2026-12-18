@@ -10,7 +10,7 @@ Uso:
   python sincronizar.py            -> fica vigiando a planilha (modo normal)
   python sincronizar.py --agora    -> envia uma vez e sai (para testar)
 """
-import collections, configparser, unicodedata, datetime, gzip, json, os, shutil, sys, tempfile, time, urllib.request, warnings
+import collections, configparser, re, unicodedata, datetime, gzip, json, os, shutil, sys, tempfile, time, urllib.request, warnings
 
 warnings.filterwarnings('ignore')
 PASTA = os.path.dirname(os.path.abspath(__file__))
@@ -141,6 +141,116 @@ def achar_motorista(m, conhecidos, cache):
     return r
 
 
+# ---------------------------------------------------------------- acompanhamento (casos do dia)
+def _cab(v):
+    s = ''.join(c for c in unicodedata.normalize('NFD', str(v or '')) if unicodedata.category(c) != 'Mn')
+    return ' '.join(s.upper().replace('.', ' ').split())
+
+
+COLS_ACOMP = {  # campo: nomes aceitos no cabeçalho (sem acento, maiúsculo)
+    'data': ['DATA', 'DIA'], 'mot': ['MOTORISTA', 'NOME'], 'ini': ['HORARIO INICIO', 'INICIO', 'INICIO DE JORNADA'],
+    'prev': ['JORNADA', 'FIM PREVISTO'], 'perc': ['T PERCURSO', 'TEMPO DE PERCURSO'],
+    'cheg': ['NO CLIENTE', 'CHEGADA NO CLIENTE', 'CHEGADA'], 'said': ['SAIDA DO CLIENTE', 'SAIDA'],
+    'tcli': ['T CLIENTE', 'TEMPO NO CLIENTE', 'TOTAL NO CLIENTE', 'TOTAL DE HORAS NO CLIENTE'],
+    'dini': ['DESCARGA', 'INICIO DE DESCARGA'], 'dfim': ['FIM DE DESCARGA', 'FIM DA DESCARGA'],
+    'tdesc': ['T DESCARGA', 'TEMPO DE DESCARGA'], 'ped': ['PEDIDO DE DESCARGA'],
+    'sol': ['DESC SOLICITADA', 'DESCARGA SOLICITADA'], 'tsol': ['T SOLICITACAO', 'TEMPO DE SOLICITACAO', 'T PEDIDO DE DESCARGA'],
+    'fim': ['FIM DE JORNADA', 'FIM DA JORNADA'], 'op': ['OPERACAO', 'OPERACAO 1'], 'op2': ['OPERACAO 2'],
+    'oc': ['OCORRENCIA', 'OCORRENCIAS'], 'ocab': ['OCORRENCIA ABERTA', 'ABERTURA DA OCORRENCIA'],
+    'ocfim': ['FIM DE TRATATIVA', 'FIM DA TRATATIVA'], 'toc': ['TEMP DE OCORRENCIA', 'TEMPO DE OCORRENCIA'],
+    'obs': ['OBSERVACAO', 'OBSERVACOES', 'OBS'], 'rem': ['REMESSA', 'REMESSAS', 'NOTAS / REMESSA'],
+    'cli': ['CLIENTE'], 'dst': ['DESTINO'],
+}
+CAMPOS_ACOMP = ['data', 'mot', 'ini', 'prev', 'fim', 'perc', 'cheg', 'said', 'tcli', 'dini', 'dfim', 'tdesc',
+                'ped', 'sol', 'tsol', 'op', 'op2', 'oc', 'ocab', 'ocfim', 'toc', 'obs']
+
+
+def _hora(v):
+    """Hora ou duração em minutos; None quando vazio."""
+    if v is None or isinstance(v, datetime.datetime):
+        return None
+    if isinstance(v, (datetime.time, datetime.timedelta)):
+        return mins(v)
+    if isinstance(v, (int, float)):
+        return round(float(v) * 1440) if 0 <= v < 2 else None
+    s = str(v).strip()
+    return mins(s) if re.match(r'^\d{1,3}:\d\d', s) else None
+
+
+def _txt(v, n=300):
+    s = ' '.join(str(v).replace('"', ' ').split()) if v is not None else ''
+    return s[:n]
+
+
+RX_OP = [(0, r'CARREGAMENTO\s*[>:\-]\s*(.+)'), (0, r'CARREGAR EM\s+(.+)'),
+         (1, r'(?:NOTAS\s*/\s*)?REMESSAS?\s*[:>\-]?\s*(.+)'), (1, r'CARREGAR\s+(NF.+)'),
+         (2, r'CLIENTE\s*[:>\-]?\s*(.+)'), (3, r'DESTINO\s*[:>\-]?\s*(.+)'), (3, r'^PARA\s*[:>\-]\s*(.+)'),
+         (4, r'AGENDA\s*[>:\-]?\s*(.+)'), (4, r'CARGA AGENDADA PARA\s*[:>\-]?\s*(.+)')]
+
+
+def ler_operacao(v):
+    """Separa o texto da ordem de carregamento em [carregamento, remessa, cliente, destino, agenda] (ou o texto)."""
+    if not v:
+        return 0
+    out = ['', '', '', '', '']
+    for linha in str(v).replace('"', '').splitlines():
+        t = ' '.join(linha.split())
+        u = _cab(t)
+        for i, rx in RX_OP:
+            if not out[i]:
+                m = re.match(rx, u)
+                if m:
+                    ini = len(u) - len(m.group(1))
+                    out[i] = t[ini:].strip(' :->')[:120] if len(t) == len(u) else m.group(1).strip(' :->')[:120]
+                    break
+    return out if any(out) else _txt(v)
+
+
+def montar_acomp(wb, mots):
+    aba = next((n for n in wb.sheetnames if _cab(n).startswith('ACOMP')), None)
+    if aba is None:
+        return None
+    it = wb[aba].iter_rows(values_only=True)
+    cab = [_cab(c) for c in next(it)]
+    col = {}
+    for campo, nomes in COLS_ACOMP.items():
+        for n in nomes:
+            if n in cab and cab.index(n) not in col.values():
+                col[campo] = cab.index(n)
+                break
+    if 'data' not in col or 'mot' not in col:
+        log(f'Aba {aba}: não achei as colunas Data e Motorista; casos do dia não enviados.')
+        return None
+    chaves = {chave_nome(n): i for i, n in enumerate(mots)}
+    cache = {}
+    linhas = []
+    for r in it:
+        g = lambda c: r[col[c]] if c in col and col[c] < len(r) else None
+        d, m = g('data'), g('mot')
+        if not isinstance(d, datetime.datetime) or not m:
+            continue
+        nome = limpar(m, '')
+        k = achar_motorista(chave_nome(nome), set(chaves), cache)
+        x = [d.strftime('%Y-%m-%d'), chaves[k] if k is not None else nome]
+        for c in CAMPOS_ACOMP[2:]:
+            v = g(c)
+            if c in ('op', 'op2'):
+                op = ler_operacao(v)
+                if c == 'op' and isinstance(op, list):  # remessa/cliente/destino em colunas próprias, se houver
+                    for i, cc in ((1, 'rem'), (2, 'cli'), (3, 'dst')):
+                        if not op[i] and g(cc):
+                            op[i] = _txt(g(cc), 120)
+                x.append(op)
+            elif c in ('oc', 'obs'):
+                x.append(_txt(v) or 0)
+            else:
+                x.append(_hora(v))
+        if any(v not in (None, 0, '') for v in x[2:]):
+            linhas.append(x)
+    log(f'Aba {aba}: {len(linhas)} registros de acompanhamento.')
+    return {'aba': aba, 'campos': CAMPOS_ACOMP, 'linhas': linhas}
+
+
 def montar_dados(caminho, salvo_em):
     wb = openpyxl.load_workbook(caminho, read_only=True, data_only=True)
     perf_dia, perf_mot, viagens = perfis_veiculo(wb)
@@ -230,9 +340,14 @@ def montar_dados(caminho, salvo_em):
             y, m = folha_de(r[0])
             mdias.append([r[0].strftime('%Y-%m-%d'), code('mot', limpar(r[1], 'SEM NOME')),
                           f'{y}-{m:02d}', mins(r[2])])
+    try:
+        acomp = montar_acomp(wb, dims['mot'])
+    except Exception as e:  # o relatório principal não pode parar por causa desta aba
+        log(f'Aviso: não consegui ler a aba de acompanhamento ({e}).')
+        acomp = None
     wb.close()
     return {'weeks': weeks, 'mdias': mdias, 'gerado': salvo_em.strftime('%d/%m/%Y %H:%M'),
-            'folhas': folhas, **dims, 'rows': rows}
+            'folhas': folhas, **dims, 'rows': rows, 'acomp': acomp}
 
 
 # ---------------------------------------------------------------- envio
