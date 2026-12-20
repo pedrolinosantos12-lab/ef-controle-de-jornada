@@ -119,7 +119,8 @@ nav a[aria-current=page]{background:var(--brand);color:#fff}
 <nav id="tabs" aria-label="Telas">
   <div class="nh"><img src="logo.webp" alt="EF Soluções Logísticas" style="height:34px;width:auto"><button id="menu-x" type="button" aria-label="Fechar menu">✕</button></div>
   <a href="#folha">Folha</a>
-  <a href="#fechamento">Fechamento das folhas</a>
+  <a href="#exec"><b>Fechamento da folha · Apresentação</b></a>
+  <a href="#fechamento">Comparativo das folhas</a>
   <a href="#semanas">Embarcadores por semana</a>
   <a href="#ranking">Ranking, clientes e calendário</a>
   <a href="#detalhe">Relatório detalhado por dia</a>
@@ -516,6 +517,86 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
 }
 </style>
 
+<!-- ===== FECHAMENTO EXECUTIVO ===== -->
+<style>
+.ex-wrap{display:grid;gap:14px}
+.ex-hero{background:linear-gradient(135deg,#001f5f 0%,#0a3a8c 60%,#0097f7 140%);color:#fff;border-radius:16px;padding:22px 24px;position:relative;overflow:hidden}
+.ex-hero::after{content:"";position:absolute;right:-60px;top:-60px;width:240px;height:240px;border-radius:50%;background:rgba(255,255,255,.06)}
+.ex-hero .eb{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;font-weight:600}
+.ex-hero h2{font-size:28px;margin:4px 0 2px;color:#fff;font-family:"Inter Tight",sans-serif}
+.ex-hero .per{opacity:.85;font-size:14px}
+.ex-hero .stt{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.16)}
+.ex-hero .fl{margin-top:6px;font-size:12.5px;opacity:.8}
+.ex-big{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:12px;margin-top:18px;position:relative;z-index:1}
+.ex-big>div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px 14px;min-width:0}
+.ex-big span{display:block;font-size:12px;opacity:.8}.ex-big b{display:block;font-family:"Inter Tight",sans-serif;font-size:26px;white-space:nowrap;line-height:1.2}
+.ex-big>div:first-child b{font-size:38px}.ex-big small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.up{color:#fecdca}.dn{color:#a6f4c5}
+.ex-k{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.ex-k>div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card,#fff);min-width:0}
+.ex-k span{display:block;font-size:12px;color:var(--mut)}.ex-k b{font-family:"Inter Tight",sans-serif;font-size:21px;white-space:nowrap}.ex-k small{display:block;font-size:11.5px;color:var(--mut)}
+.ex-k .vup{color:#b42318}.ex-k .vdn{color:#067647}
+.ex-ins{border-left:5px solid var(--brand)}
+.ex-ins ol{margin:8px 0 0;padding-left:22px;display:grid;gap:8px}.ex-ins li{font-size:15px;line-height:1.45}.ex-ins li b{color:#001f5f}
+.ex-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ex-sec h2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ex-sec h2 small{font-size:12.5px;font-weight:500;color:var(--mut)}
+.rk{display:grid;gap:2px;margin-top:8px}
+.rk .it{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 6px;border-radius:8px;cursor:pointer}
+.rk .it:hover{background:rgba(0,31,95,.04)}.rk .it.on{background:rgba(0,151,247,.1)}
+.rk .p{font-weight:700;color:var(--mut);font-size:13px;text-align:right}
+.rk .n{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .v{font-size:14px;font-weight:700;white-space:nowrap;text-align:right}.rk .v small{font-weight:500;color:var(--mut);margin-left:6px}
+.rk .br{grid-column:2/-1;height:8px;border-radius:4px;background:rgba(0,0,0,.05);overflow:hidden;display:flex}
+.rk .br i{display:block;height:100%}
+.rk .d{grid-column:2/-1;font-size:11.5px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.vr{font-weight:700}.vr.up{color:#b42318}.vr.dn{color:#067647}
+.par{font-size:13px;color:var(--mut);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.dc{display:flex;align-items:flex-end;gap:2px;height:190px;margin-top:22px;border-bottom:1px solid var(--line);position:relative}
+.dc .c{flex:1;display:flex;flex-direction:column-reverse;min-width:0;cursor:pointer;position:relative;height:100%;justify-content:flex-start}
+.dc .c i{display:block;width:100%}.dc .c i:last-child{border-radius:3px 3px 0 0}
+.dc .c.top::before{content:attr(data-r);position:absolute;left:50%;transform:translateX(-50%);font-size:10px;font-weight:800;color:#fff;background:#001f5f;border-radius:10px;padding:0 5px;z-index:2;bottom:calc(var(--h) + 4px)}
+.dc .c.dim i{opacity:.35}
+.dc .c.fer{background:repeating-linear-gradient(45deg,rgba(240,181,74,.18) 0 4px,transparent 4px 8px)}
+.dc .ml{position:absolute;left:0;right:0;border-top:1px dashed #667085;pointer-events:none}.dc .ml span{position:absolute;left:0;top:-16px;font-size:11px;color:var(--mut);background:var(--card,#fff);padding:0 4px}
+.dx{display:flex;gap:2px;font-size:10px;color:var(--mut)}.dx span{flex:1;text-align:center;min-width:0;overflow:hidden}
+.dt{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px}
+.dt th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink,#101828);padding:6px}
+.dt td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+.dt td.r,.dt th.r{text-align:right;white-space:nowrap}
+.dt .rk1{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#001f5f;color:#fff;font-size:12px;font-weight:700;align-items:center;justify-content:center}
+.why{display:flex;flex-wrap:wrap;gap:4px}.why span{font-size:12px;padding:2px 8px;border-radius:6px;background:#f2f4f7;border:1px solid #e4e7ec;color:#344054}
+.why span.w100{background:#fff1e6;border-color:#fdcfae;color:#9a3412}.why span.win{background:#eef4ff;border-color:#c7d7fe;color:#3538cd}.why span.wcli{background:#ecfdf3;border-color:#abefc6;color:#067647}.why span.wac{background:#fef3f2;border-color:#fecdca;color:#b42318}
+.cmp{display:grid;gap:10px;margin-top:10px}
+.cmp .row{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:14px}
+.cmp .bars{display:grid;gap:3px}.cmp .bars i{display:block;height:12px;border-radius:3px}.cmp .bars i.pv{opacity:.35;height:7px}
+.cmp .row b{white-space:nowrap;text-align:right}
+.tr6{display:flex;align-items:flex-end;gap:10px;height:150px;margin-top:24px;border-bottom:1px solid var(--line);position:relative}
+.tr6 .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-width:0;cursor:pointer}
+.tr6 .c i{display:block;width:70%;max-width:56px;background:#c7d7fe;border-radius:6px 6px 0 0}.tr6 .c.on i{background:#001f5f}
+.tr6 .c b{font-size:12px;white-space:nowrap;margin-bottom:3px}.tr6x{display:flex;gap:10px;font-size:11.5px;color:var(--mut);margin-top:4px}.tr6x span{flex:1;text-align:center}
+.mt-tag{position:absolute;left:0;right:0;border-top:2px dashed #d92d20}.mt-tag span{position:absolute;left:0;top:-17px;font-size:11px;color:#b42318;font-weight:700;background:var(--card,#fff);padding:0 4px}
+.sm-v{display:none}@media(max-width:600px){.sm-v{display:inline}.lg-v{display:none}.tr6{gap:6px}}
+.ex-note{font-size:12px;color:var(--mut);line-height:1.5}
+.ex-tool{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ex-tool button{width:auto;padding:0 14px;min-height:38px}
+@media(max-width:1000px){.ex-big{grid-template-columns:repeat(2,minmax(0,1fr))}.ex-big>div:first-child{grid-column:1/-1}.ex-k{grid-template-columns:repeat(3,minmax(0,1fr))}.ex-2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ex-k{grid-template-columns:repeat(2,minmax(0,1fr))}.ex-hero h2{font-size:22px}.ex-big b{font-size:21px}.ex-big>div:first-child b{font-size:30px}.cmp .row{grid-template-columns:100px minmax(0,1fr) 84px;font-size:13px}
+ .dt thead{display:none}.dt tr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.dt td{border:0;padding:0}.dt td.hd{grid-column:3}.dt td.o{grid-column:2/-1}.dt td.x{display:none}}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+ .ex-big{grid-template-columns:1.4fr repeat(3,minmax(0,1fr))!important}.ex-big>div:first-child{grid-column:auto!important}.ex-k{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ .topo,nav,#ov,.filtros,#dl,.ex-tool,#toast,.chips{display:none!important}
+ body{background:#fff}.view:not(#v-exec){display:none!important}
+ .ex-hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .card,.ex-k>div{break-inside:avoid;box-shadow:none}
+ .ex-2{grid-template-columns:1fr 1fr}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<section class="view" id="v-exec" hidden>
+<div class="ex-tool" style="margin-bottom:10px"><button type="button" id="ex-print">Imprimir / salvar em PDF</button></div>
+<div class="ex-wrap" id="ex-c"></div>
+</section>
 <!-- ===== CASOS DO DIA ===== -->
 <style>
 .cs-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin-bottom:14px;align-items:start}
@@ -645,7 +726,7 @@ const SER=[{k:2,n:'Extra 50%',c:'var(--s50)'},{k:3,n:'Extra 100%',c:'var(--s100)
 const perfN=i=>{const n=D&&D.perf?D.perf[i]:'';return !n||n==='SEM PERFIL'?'':n};
 const isNE=n=>n==='NÃO ENCONTRADO',nmV=n=>isNE(n)?'':n;
 const UNK=new Set(['NÃO ENCONTRADO','NÃO INFORMADO','SEM NOME']);
-const VIEWS=['folha','fechamento','semanas','ranking','detalhe','casos','alertas','nomes'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
+const VIEWS=['folha','fechamento','semanas','ranking','detalhe','casos','alertas','nomes','exec'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
 let selDias=[],selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:'',perf:''},sortMot={c:6,d:-1},limMot=25,limLanc=50,selFolha='',view='folha',motTipo=[],motPerf=[],nameIx={};
 const tip=$('tip');
 function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.max(8,e.clientY-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -1320,6 +1401,116 @@ $('cs-mais').onclick=()=>{csLim+=50;renderCasos()};
 $('cs-mot').addEventListener('click',e=>{const m=e.target.closest('.mb');if(!m)return;csMot=csMot===m.dataset.k?'':m.dataset.k;csLim=30;renderCasos()});
 $('cs-oc').addEventListener('click',e=>{const m=e.target.closest('[data-c]');if(!m)return;csCat=csCat===m.dataset.c?'':m.dataset.c;csLim=30;renderCasos()});
 for(const id of ['cs-mot','cs-oc'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
+// ---------- fechamento executivo (apresentação) ----------
+let exDia='';
+const pctS=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
+function exAgg(rs,col){const m=new Map();for(const r of rs){let k=r[col];if(col===2&&isMdN(D.emb[k]))k='md';let a=m.get(k);if(!a)m.set(k,a={k,t:[0,0,0,0],d:new Set(),m:new Set(),u:new Set()});a.t[1]+=r[7];a.t[2]+=r[8];a.t[3]+=r[9];a.t[0]+=r[7]+r[8]+r[9];a.d.add(r[0]);a.m.add(r[1]);if(k==='md')a.u.add(r[2])}
+  const nm=a=>a.k==='md'?MDG:D[NM[col]][a.k];return [...m.values()].map(a=>({...a,nm:nm(a)})).filter(a=>a.t[0]>0&&!UNK.has(a.nm)&&!isNE(a.nm)).sort((x,y)=>y.t[0]-x.t[0])}
+function exRank(id,titulo,rs,prs,col,n){const tt=tot(rs)[0]||1,a=exAgg(rs,col),pm=new Map(exAgg(prs,col).map(x=>[x.nm,x.t[0]])),top=a.slice(0,n),mx=Math.max(1,...top.map(x=>x.t[0]));
+  const k=['','mot','emb','cli','dst'][col],sel=F[k]!==''?fs(k):null;
+  const share=top.slice(0,5).reduce((s,x)=>s+x.t[0],0);
+  return `<div class="card ex-sec"><h2>${titulo}<small>top ${Math.min(n,a.length)} de ${a.length}</small></h2><div class="rk" data-col="${col}">${top.map((x,i)=>{const p=pm.get(x.nm),v=p?Math.round((x.t[0]/p-1)*100):null;
+    const on=sel&&(x.k==='md'?[...x.u].every(u=>sel.has(u)):sel.has(x.k));
+    return `<div class="it${on?' on':''}" tabindex="0" data-k="${x.k}" data-u="${[...x.u].join(',')}" title="Clique para filtrar o relatório por ${esc(x.nm)}"><span class="p">${i+1}</span><span class="n">${esc(x.nm)}</span><span class="v num">${hm(x.t[0])}<small>${pctS(x.t[0],tt)}</small></span>
+      <span class="br" style="width:${x.t[0]/mx*100}%">${SER.map(s=>`<i style="width:${x.t[s.k]/x.t[0]*100}%;background:${s.c}"></i>`).join('')}</span>
+      <span class="d">${col===1?`<span>${x.d.size} dias com extra</span>`:`<span>${x.m.size} motorista${x.m.size>1?'s':''}</span><span>${x.d.size} dias</span>`}${p!=null?`<span class="vr ${v>0?'up':'dn'}">${v>0?'▲':'▼'} ${Math.abs(v)}% vs folha anterior</span>`:prs.length?'<span>novo nesta folha</span>':''}</span></div>`}).join('')||'<div class="mut">Sem dados.</div>'}</div>
+    ${a.length>5?`<div class="par">Os 5 primeiros somam <b>${pctS(share,tt)}</b> das horas extras.</div>`:''}</div>`}
+function exPorque(d,x,ctx){const ch=[],dw=new Date(d+'T12:00').getDay(),fer=feriado(d);
+  if(fer)ch.push(['w100','Feriado: '+fer]);else if(dw===0)ch.push(['w100','Domingo']);else if(dw===6)ch.push(['','Sábado']);
+  if(x.t[3]/x.t[0]>=.4)ch.push(['w100',`${pctS(x.t[3],x.t[0])} pago a 100%`]);
+  if(x.t[1]/x.t[0]>=.4)ch.push(['win',`Interjornada ${pctS(x.t[1],x.t[0])}`]);
+  if(ctx.mMed&&x.m.size>=ctx.mMed*1.25)ch.push(['',`${x.m.size} motoristas com extra (média ${Math.round(ctx.mMed)})`]);
+  const hpm=x.t[0]/x.m.size;if(ctx.hMed&&hpm>=ctx.hMed*1.25)ch.push(['',`${hm(hpm)} por motorista (média ${hm(ctx.hMed)})`]);
+  if(x.c1&&x.c1.t/x.t[0]>=.3)ch.push(['wcli',`${pctS(x.c1.t,x.t[0])} em ${x.c1.nm}`]);
+  if(x.e1&&x.e1.t/x.t[0]>=.4)ch.push(['wcli',`${pctS(x.e1.t,x.t[0])} do embarcador ${x.e1.nm}`]);
+  if(x.ac)for(const [k,n] of x.ac.slice(0,2))ch.push(['wac',`${MOT[k].n}: ${n} caso${n>1?'s':''}`]);
+  if(!ch.length)ch.push(['','Volume distribuído entre vários clientes e motoristas']);
+  return ch}
+function renderExec(){
+  const f=F.folha,keys=Object.keys(D.folhas).sort(),ip=keys.indexOf(f),pf=keys[ip-1],dias=folhaRange(f).map(iso);
+  const rs=rowsFor(f),t=tot(rs),md=sumMd(mdiasFor(f)),liq=t[0]-md,prs=pf?rowsFor(pf):[],pt=tot(prs),pmd=pf?sumMd(mdiasFor(pf)):0,pliq=pt[0]-pmd;
+  const ult=rs.reduce((m,r)=>r[0]>m?r[0]:m,''),el=ult?dias.indexOf(ult)+1:0,fechada=el>=dias.length||f<folhaAtual();
+  const nm=new Set(rs.map(r=>r[1])).size,fl=filtrosTxt();
+  $('titulo').textContent='Fechamento da folha';$('sub').textContent='Apresentação · '+D.folhas[f]+(fl&&fl!=='Sem filtros'?' · '+fl:'');
+  const vv=(a,b,inv)=>{if(!b)return '';const v=Math.round((a/b-1)*100),up=v>0;return `<small class="${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(v)}% vs ${esc(D.folhas[pf])} (${up?'+':'−'}${hm(Math.abs(a-b))})</small>`};
+  let proj='';if(!fechada&&el){const P=projetar(f,el,r=>match(r)),pmdP=el?md/el*dias.length:md;proj=`<div><span>Projeção para ${br(dias.at(-1))}</span><b class="num">${hm(P.pj[0]-pmdP)}</b><small>líquido estimado no fechamento</small></div>`}
+  const M=metaOf(f),useM=semFiltro()&&M.t!=null,base=METAS.base==='liq'?liq:t[0];
+  const metaB=useM?`<div><span>Meta da folha (${baseN()})</span><b class="num">${hm(M.t)}</b><small class="${base<=M.t?'dn':'up'}">${base<=M.t?'✓ dentro da meta':'acima em '+hm(base-M.t)}${fechada?'':' até agora'}</small></div>`:'';
+  // ----- dia a dia
+  const byD=new Map();for(const r of rs){let x=byD.get(r[0]);if(!x)byD.set(r[0],x={t:[0,0,0,0],m:new Set(),cl:new Map(),em:new Map(),ds:new Map()});x.t[1]+=r[7];x.t[2]+=r[8];x.t[3]+=r[9];const v=r[7]+r[8]+r[9];x.t[0]+=v;x.m.add(r[1]);
+    x.cl.set(r[3],(x.cl.get(r[3])||0)+v);const ek=isMdN(D.emb[r[2]])?'md':r[2];x.em.set(ek,(x.em.get(ek)||0)+v);x.ds.set(r[4],(x.ds.get(r[4])||0)+v)}
+  const best=(mp,dim)=>{let b=null;for(const [k,v] of mp){const n=k==='md'?MDG:D[dim][k];if(UNK.has(n)||isNE(n))continue;if(!b||v>b.t)b={nm:n,t:v}}return b};
+  const cas=typeof casosBase==='function'?casosBase():[],acD=new Map();for(const c of cas){if(!byD.has(c.d))continue;const m=acD.get(c.d)||new Map();m.set(c.motivo,(m.get(c.motivo)||0)+1);acD.set(c.d,m)}
+  for(const [d,x] of byD){x.c1=best(x.cl,'cli');x.e1=best(x.em,'emb');x.d1=best(x.ds,'dst');const a=acD.get(d);x.ac=a?[...a.entries()].filter(([k])=>k!=='ok').sort((p,q)=>q[1]-p[1]):null}
+  const dd=[...byD.entries()],ctx={mMed:dd.reduce((s,[,x])=>s+x.m.size,0)/Math.max(1,dd.length),hMed:t[0]/Math.max(1,dd.reduce((s,[,x])=>s+x.m.size,0))},medDia=t[0]/Math.max(1,dd.length);
+  const top10=dd.slice().sort((a,b)=>b[1].t[0]-a[1].t[0]).slice(0,10),rkD=new Map(top10.map(([d],i)=>[d,i+1]));
+  if(exDia&&!byD.has(exDia))exDia='';
+  const mxD=Math.max(60,...dd.map(([,x])=>x.t[0]));
+  const colD=dias.map(d=>{const x=byD.get(d),fer=feriado(d);if(!x)return `<div class="c${fer?' fer':''}" title="${br(d)} · sem extra"></div>`;const h=x.t[0]/mxD*100,r=rkD.get(d);
+    return `<div class="c${r?' top':''}${exDia&&exDia!==d?' dim':''}${fer?' fer':''}" data-d="${d}" ${r?`data-r="${r}"`:''} style="--h:${h}%" title="${br(d)} (${semana(d)})${fer?' · '+esc(fer):''}: ${hm(x.t[0])}">${SER.map(s=>`<i style="height:${x.t[s.k]/mxD*100}%;background:${s.c}"></i>`).join('')}</div>`}).join('');
+  const every=innerWidth<600?5:dias.length>20?3:1;
+  const linhasDia=(exDia&&!rkD.has(exDia)?[[exDia,byD.get(exDia)],...top10]:top10).map(([d,x])=>`<tr${d===exDia?' style="background:rgba(0,151,247,.08)"':''}><td>${rkD.has(d)?`<span class="rk1">${rkD.get(d)}</span>`:'<span class="mut sm">sel.</span>'}</td><td><b>${br(d)}</b> <span class="mut">${semana(d)}</span></td><td class="r hd"><b>${hm(x.t[0])}</b><div class="mut sm">${Math.round((x.t[0]/medDia-1)*100)>0?'+':''}${Math.round((x.t[0]/medDia-1)*100)}% vs média</div></td>
+    <td class="r x num">${hm(x.t[2])}</td><td class="r x num">${hm(x.t[3])}</td><td class="r x num">${hm(x.t[1])}</td><td class="r x">${x.m.size}</td>
+    <td class="o"><div class="sm">${x.c1?'<b>'+esc(x.c1.nm)+'</b>':''}${x.e1?' · '+esc(x.e1.nm):''}${x.d1?' · '+esc(x.d1.nm):''}</div><div class="why" style="margin-top:4px">${exPorque(d,x,ctx).map(([c,s])=>`<span class="${c}">${esc(s)}</span>`).join('')}</div></td></tr>`).join('');
+  // ----- tipo de dia
+  const td={u:[0,new Set()],s:[0,new Set()],f:[0,new Set()]};for(const [d,x] of dd){const w=new Date(d+'T12:00').getDay(),k=feriado(d)||w===0?'f':w===6?'s':'u';td[k][0]+=x.t[0];td[k][1].add(d)}
+  const tdRow=(k,n)=>{const [h,s]=td[k];return `<div class="row"><span>${n}<div class="mut sm">${s.size} dia${s.size!==1?'s':''} · ${s.size?hm(h/s.size):'0:00'}/dia</div></span><span class="bars"><i style="width:${h/(t[0]||1)*100}%;background:#001f5f"></i></span><b class="num">${hm(h)} <span class="mut">${pctS(h,t[0])}</span></b></div>`};
+  const cmpRow=(n,c,a,b)=>{const mx=Math.max(a,b,1);return `<div class="row"><span>${n}</span><span class="bars"><i style="width:${a/mx*100}%;background:${c}"></i>${pf?`<i class="pv" style="width:${b/mx*100}%;background:${c}"></i>`:''}</span><b class="num">${hm(a)}${pf&&b?` <span class="vr ${a>b?'up':'dn'}">${a>b?'▲':'▼'}${Math.abs(Math.round((a/b-1)*100))}%</span>`:''}</b></div>`};
+  // ----- motivos do acompanhamento
+  const casF=cas.filter(c=>dias.includes(c.d)&&(typeof c.m==='number'?(F.mot===''||fs('mot').has(c.m))&&(F.tipo===''||fs('tipo').has(motTipo[c.m]))&&(F.perf===''||fs('perf').has(motPerf[c.m])):F.mot===''));
+  const mo=new Map();for(const c of casF){const x=mo.get(c.motivo)||{n:0,ex:0};x.n++;x.ex+=c.ex[0];mo.set(c.motivo,x)}
+  const cobre=casF.reduce((s,c)=>s+c.ex[0],0),diasAc=new Set(casF.map(c=>c.d));
+  const mxMo=Math.max(1,...[...mo.values()].map(v=>v.ex||v.n));
+  const motHTML=casF.length?`<div class="cmp">${Object.keys(MOT).filter(k=>mo.has(k)).sort((a,b)=>mo.get(b).ex-mo.get(a).ex||mo.get(b).n-mo.get(a).n).map(k=>{const v=mo.get(k);return `<div class="row"><span><span class="motivo" style="--cor:${MOT[k].c}">${MOT[k].n}</span></span><span class="bars"><i style="width:${(v.ex||v.n)/mxMo*100}%;background:${MOT[k].c}"></i></span><b class="num">${hm(v.ex)} <span class="mut">${v.n} casos</span></b></div>`}).join('')}</div>
+    <p class="ex-note" style="margin-top:10px">Base: aba Acompanhamento em ${diasAc.size} dia${diasAc.size>1?'s':''} desta folha (${[...diasAc].sort().map(br).join(', ')}), cobrindo ${hm(cobre)} de hora extra (${pctS(cobre,t[0])} do total). Os demais dias ainda não têm acompanhamento registrado.</p>`
+    :`<p class="ex-note">Ainda não há registros da aba Acompanhamento nesta folha. Quando houver, os motivos (espera no cliente, aguardando descarga, ocorrências…) aparecem aqui com as horas de cada um.</p>`;
+  // ----- tendência
+  const tk=keys.slice(Math.max(0,ip-5),ip+1),tst=tk.map(k=>{const s=folhaStats(k);return {k,liq:s.liq}}),mxT=Math.max(60,...tst.map(s=>s.liq),useM?M.t:0);
+  // ----- conclusões
+  const cl=exAgg(rs,3),mo1=exAgg(rs,1),em=exAgg(rs,2),ds=exAgg(rs,4),al=alertaMap(f);
+  const top3=cl.slice(0,3),s3=top3.reduce((s,x)=>s+x.t[0],0),pico=top10[0];
+  const ins=[];
+  ins.push(`A folha <b>${esc(D.folhas[f])}</b> ${fechada?'fechou':'está em andamento ('+el+' de '+dias.length+' dias)'} com <b>${hm(liq)} h líquidas</b> de hora extra (bruto ${hm(t[0])}, desconto Mdias ${hm(md)}).${pf&&pliq?` Em relação a ${esc(D.folhas[pf])}, ${liq>pliq?'<b>aumentou '+Math.round((liq/pliq-1)*100)+'%</b>':'<b>caiu '+Math.round((1-liq/pliq)*100)+'%</b>'} (${liq>pliq?'+':'−'}${hm(Math.abs(liq-pliq))}).${fechada?'':' A comparação considera a folha anterior inteira.'}`:''}${useM?` ${base<=M.t?'Está <b>dentro da meta</b>':'<b>Acima da meta</b> em '+hm(base-M.t)} de ${hm(M.t)}.`:''}`);
+  if(top3.length)ins.push(`Os ${top3.length} clientes com mais horas — ${top3.map(x=>`<b>${esc(x.nm)}</b> (${hm(x.t[0])})`).join(', ')} — concentram <b>${pctS(s3,t[0])}</b> do total.`);
+  if(mo1.length)ins.push(`<b>${nm} motoristas</b> fizeram hora extra, média de <b>${hm(t[0]/nm)}</b> por motorista. Maior volume: <b>${esc(mo1[0].nm)}</b> (${hm(mo1[0].t[0])})${mo1[1]?`, seguido de ${esc(mo1[1].nm)} (${hm(mo1[1].t[0])})`:''}.${[...al.values()].filter(a=>a.n===3).length?` ${[...al.values()].filter(a=>a.n===3).length} motorista(s) passaram de ${alCfg().a3}h na folha.`:''}`);
+  ins.push(`Composição: <b>50%</b> ${hm(t[2])} (${pctS(t[2],t[0])}) · <b>100%</b> ${hm(t[3])} (${pctS(t[3],t[0])}) · <b>Interjornada</b> ${hm(t[1])} (${pctS(t[1],t[0])}). Domingos e feriados somaram ${hm(td.f[0])} em ${td.f[1].size} dia${td.f[1].size!==1?'s':''}.`);
+  if(pico)ins.push(`O dia de maior volume foi <b>${br(pico[0])} (${semana(pico[0])})</b>, com <b>${hm(pico[1].t[0])}</b> — ${exPorque(pico[0],pico[1],ctx).map(c=>esc(c[1])).join('; ')}.`);
+  if(em.length||ds.length)ins.push(`${em.length?`Embarcador com mais horas: <b>${esc(em[0].nm)}</b> (${pctS(em[0].t[0],t[0])})`:''}${em.length&&ds.length?'. ':''}${ds.length?`Destino com mais horas: <b>${esc(ds[0].nm)}</b> (${pctS(ds[0].t[0],t[0])})`:''}.`);
+  if(mo.size){const mm=[...mo.entries()].filter(([k])=>k!=='ok').sort((a,b)=>b[1].ex-a[1].ex||b[1].n-a[1].n)[0];if(mm)ins.push(`Nos dias com acompanhamento, o principal motivo registrado foi <b>${MOT[mm[0]].n.toLowerCase()}</b> (${mm[1].n} casos, ${hm(mm[1].ex)} de extra).`)}
+  const dur=`${br(dias[0])}/${dias[0].slice(0,4)} a ${br(dias.at(-1))}/${dias.at(-1).slice(0,4)}`;
+  $('ex-c').innerHTML=`
+  <div class="ex-hero"><div class="eb">EF Soluções Logísticas · Fechamento de horas extras</div><h2>Folha ${esc(D.folhas[f])}</h2><div class="per">Período ${dur}</div>
+    <span class="stt">${fechada?'Folha fechada':'Em andamento · dados até '+br(ult)}</span>${fl&&fl!=='Sem filtros'?`<div class="fl">Filtros: ${esc(fl)}</div>`:''}
+    <div class="ex-big"><div><span>Total líquido de horas extras</span><b class="num">${hm(liq)}</b>${vv(liq,pliq)}</div><div><span>Bruto</span><b class="num">${hm(t[0])}</b><small>antes do desconto Mdias</small></div><div><span>Desconto Mdias</span><b class="num">−${hm(md)}</b><small>pago pelo embarcador</small></div>${proj||metaB||`<div><span>Motoristas com extra</span><b class="num">${nm}</b><small>${hm(t[0]/Math.max(1,nm))} por motorista</small></div>`}</div></div>
+  <div class="ex-k">${[['Extra 50%',t[2],pt[2]],['Extra 100%',t[3],pt[3]],['Interjornada',t[1],pt[1]]].map(([n,a,b])=>`<div><span>${n}</span><b class="num">${hm(a)}</b><small>${pctS(a,t[0])} do total${b?` · <span class="${a>b?'vup':'vdn'}">${a>b?'▲':'▼'}${Math.abs(Math.round((a/b-1)*100))}%</span>`:''}</small></div>`).join('')}
+    <div><span>Motoristas</span><b class="num">${nm}</b><small>${hm(t[0]/Math.max(1,nm))} por motorista</small></div><div><span>Dias com extra</span><b class="num">${dd.length}</b><small>média ${hm(medDia)}/dia</small></div><div><span>Acima de ${alCfg().a3}h</span><b class="num">${[...al.values()].filter(a=>a.n===3).length}</b><small>${[...al.values()].filter(a=>a.n===2).length} entre ${alCfg().a2}h e ${alCfg().a3}h</small></div></div>
+  <div class="card ex-ins"><h2>Principais conclusões</h2><ol>${ins.map(s=>`<li>${s}</li>`).join('')}</ol></div>
+  <div class="ex-2">
+    <div class="card ex-sec"><h2>Evolução das últimas folhas<small>líquido${useM?' · meta da folha':''}</small></h2>
+      <div class="tr6">${useM?`<div class="mt-tag" style="bottom:${Math.round(M.t/mxT*120)}px"><span>Meta ${hm(M.t)}</span></div>`:''}${tst.map(s=>`<div class="c${s.k===f?' on':''}" data-f="${s.k}" title="${esc(D.folhas[s.k])}: ${hm(s.liq)}"><b class="num"><span class="lg-v">${hm(s.liq)}</span><span class="sm-v">${Math.round(s.liq/60)}h</span></b><i style="height:${Math.max(2,Math.round(s.liq/mxT*120))}px"></i></div>`).join('')}</div>
+      <div class="tr6x">${tst.map(s=>`<span><span class="lg-v">${esc(short(s.k))}</span><span class="sm-v">${esc(short(s.k).slice(0,3))}</span>${s.k===f&&!fechada?'*':''}</span>`).join('')}</div>${!fechada?'<p class="ex-note">* folha em andamento</p>':''}</div>
+    <div class="card ex-sec"><h2>Composição das horas<small>barra fina = ${pf?esc(D.folhas[pf]):'folha anterior'}</small></h2>
+      <div class="cmp">${cmpRow('Extra 50%',SER.find(s=>s.k===2).c,t[2],pt[2])}${cmpRow('Extra 100%',SER.find(s=>s.k===3).c,t[3],pt[3])}${cmpRow('Interjornada',SER.find(s=>s.k===1).c,t[1],pt[1])}${cmpRow('Desconto Mdias','#667085',md,pmd)}</div>
+      <h3 class="sm" style="margin:16px 0 0">Por tipo de dia</h3><div class="cmp">${tdRow('u','Dias úteis')}${tdRow('s','Sábados')}${tdRow('f','Domingos e feriados')}</div>
+      <p class="ex-note" style="margin-top:8px">50% = horas além da jornada em dias normais · 100% = domingos e feriados · Interjornada = descanso mínimo entre jornadas não cumprido.</p></div>
+  </div>
+  <div class="card ex-sec"><h2>Dias que mais geraram horas extras<small>clique num dia para ver o porquê</small></h2>
+    <div class="lg">${SER.map(s=>`<span><i style="background:${s.c}"></i>${s.n}</span>`).join('')}<span><i style="background:#001f5f;border-radius:50%"></i>Top 10 dias</span><span><i style="background:repeating-linear-gradient(45deg,rgba(240,181,74,.5) 0 3px,transparent 3px 6px)"></i>Feriado</span></div>
+    <div class="dc" id="ex-dc"><div class="ml" style="bottom:${medDia/mxD*100}%"><span>média ${hm(medDia)}/dia</span></div>${colD}</div>
+    <div class="dx">${dias.map((d,i)=>`<span>${i%every===0?+d.slice(8):''}</span>`).join('')}</div>
+    <table class="dt"><thead><tr><th></th><th>Dia</th><th class="r">Total</th><th class="r">50%</th><th class="r">100%</th><th class="r">Interj.</th><th class="r">Mot.</th><th>Principal cliente · embarcador · destino — por quê</th></tr></thead><tbody>${linhasDia||'<tr><td colspan="8" class="mut">Sem dados.</td></tr>'}</tbody></table></div>
+  <div class="ex-2">${exRank('','Clientes que mais geraram horas',rs,prs,3,10)}${exRank('','Motoristas com mais horas',rs,prs,1,10)}</div>
+  <div class="ex-2">${exRank('','Destinos',rs,prs,4,10)}${exRank('','Embarcadores',rs,prs,2,10)}</div>
+  <div class="card ex-sec"><h2>Motivos das horas extras<small>registrados na aba Acompanhamento</small></h2>${motHTML}</div>
+  <p class="ex-note">Fonte: planilha "Controle de jornada" (Hs. Lotação, Horas Mdias e Acompanhamento) · ${esc(D.gerado||'')} · Horas em h:mm · Líquido = bruto − horas pagas pelo embarcador Mdias · Clique nos itens dos rankings para filtrar o relatório inteiro.</p>`;
+}
+$('ex-c').addEventListener('click',e=>{
+  const it=e.target.closest('.rk .it');if(it){const col=+it.closest('.rk').dataset.col,k=['','mot','emb','cli','dst'][col];
+    if(it.dataset.k==='md'){const us=it.dataset.u;F[k]=F[k]===us?'':us}else togF(k,it.dataset.k,isMulti(e));render();return}
+  const c=e.target.closest('#ex-dc .c[data-d]');if(c){exDia=exDia===c.dataset.d?'':c.dataset.d;renderExec();return}
+  const tf=e.target.closest('.tr6 .c[data-f]');if(tf){F.folha=tf.dataset.f;$('f-folha').value=F.folha;render()}});
+$('ex-c').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.rk .it'))e.target.click()});
+$('ex-print').onclick=()=>window.print();
 // ---------- relatório detalhado ----------
 let detDias=[],detFolha='',detSort={c:'d',d:-1},detLim=100;
 const viag=r=>Array.isArray(r[12])?r[12]:null;
@@ -1397,6 +1588,13 @@ function dadosRelatorio(){
     R.tabelas.push({nome:'Embarcadores',cols:colsT('Embarcador'),rows:aggT(rs,2,'emb')},{nome:'Clientes',cols:colsT('Cliente'),rows:aggT(rs,3,'cli')},{nome:'Destinos',cols:colsT('Destino'),rows:aggT(rs,4,'dst')});
     R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Perfil',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
       rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],perfN(r[11]),nmV(D.emb[r[2]]),nmV(D.cli[r[3]]),nmV(D.dst[r[4]]),r[8],r[9],r[7],r[7]+r[8]+r[9]])});
+  }else if(view==='exec'){
+    const f=F.folha,rs=rowsFor(f),t=tot(rs),md=sumMd(mdiasFor(f));
+    R.resumo=[['Folha',D.folhas[f]],['Filtros',R.filtros],['Total líquido',t[0]-md,H],['Bruto',t[0],H],['Desconto Mdias',md,H],['Extra 50%',t[2],H],['Extra 100%',t[3],H],['Interjornada',t[1],H],['Motoristas',new Set(rs.map(r=>r[1])).size,N]];
+    const tb=(nome,col,princ)=>({nome,principal:!!princ,cols:[['Posição',N],[nome.replace(/s$/,''),T],['Total',H],['% do total',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Motoristas',N],['Dias',N]],rows:exAgg(rs,col).map((x,i)=>[i+1,x.nm,x.t[0],pctS(x.t[0],t[0]),x.t[2],x.t[3],x.t[1],x.m.size,x.d.size])});
+    R.tabelas.push(tb('Clientes',3,1),tb('Motoristas',1),tb('Destinos',4),tb('Embarcadores',2));
+    const byD=new Map();for(const r of rs){const x=byD.get(r[0])||[0,0,0,0,new Set()];x[1]+=r[7];x[2]+=r[8];x[3]+=r[9];x[0]+=r[7]+r[8]+r[9];x[4].add(r[1]);byD.set(r[0],x)}
+    R.tabelas.push({nome:'Dias',cols:[['Data',T],['Dia',T],['Feriado',T],['Total',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Motoristas',N]],rows:[...byD.entries()].sort((a,b)=>b[1][0]-a[1][0]).map(([d,x])=>[brA(d),semana(d),feriado(d)||'',x[0],x[2],x[3],x[1],x[4].size])});
   }else if(view==='casos'){
     const ls=casosFiltrados().filter(c=>(!$('cs-soex').checked||c.ex[0]>0)&&(!$('cs-ab').checked||c.ab)&&(!$('cs-gp').value||c.grupo===$('cs-gp').value)).sort((a,b)=>a.d.localeCompare(b.d)||b.ex[0]-a.ex[0]),S=k=>ls.reduce((a,c)=>a+(c[k]||0),0),dh=t=>t?brA(iso(t))+(soData(t)?'':' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')):'';
     R.resumo=[['Folha',D.folhas[F.folha]],['Dias',csDias.map(brA).join(', ')],['Filtros',R.filtros],['Casos',ls.length,N],['Hora extra',ls.reduce((a,c)=>a+c.ex[0],0),H],['Tempo no cliente',S('tcli'),H],['Aguardando descarga',S('hped'),H],['Em ocorrência',S('hoc'),H],['Em rota até o cliente',S('rota'),H],['Ocorrências',S('qoc'),N]];
@@ -1525,7 +1723,7 @@ function render(){
   for(const k in charts)delete charts[k];
   fillFilters();
   if(view!=='alertas')try{renderAlertas()}catch(e){}
-  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView,nomes:renderNomes,casos:renderCasos})[view]();
+  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView,nomes:renderNomes,casos:renderCasos,exec:renderExec})[view]();
   contar();
 }
 
