@@ -576,6 +576,8 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
 .tr6 .c b{font-size:12px;white-space:nowrap;margin-bottom:3px}.tr6x{display:flex;gap:10px;font-size:11.5px;color:var(--mut);margin-top:4px}.tr6x span{flex:1;text-align:center}
 .mt-tag{position:absolute;left:0;right:0;border-top:2px dashed #d92d20}.mt-tag span{position:absolute;left:0;top:-17px;font-size:11px;color:#b42318;font-weight:700;background:var(--card,#fff);padding:0 4px}
 .sm-v{display:none}@media(max-width:600px){.sm-v{display:inline}.lg-v{display:none}.tr6{gap:6px}}
+.mrow{cursor:pointer;border-radius:8px;padding:4px 6px;margin:0 -6px}.mrow:hover{background:rgba(0,31,95,.04)}.mrow.on{background:rgba(0,151,247,.1);outline:2px solid #0097f7}.mrow.off{opacity:.45}
+.mchip{border:0;color:#fff;cursor:pointer;font:inherit;font-size:12px;font-weight:700;background:#0097f7!important;width:auto;min-height:0}
 .ex-note{font-size:12px;color:var(--mut);line-height:1.5}
 .ex-tool{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .ex-tool button{width:auto;padding:0 14px;min-height:38px}
@@ -594,7 +596,7 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
 }
 </style>
 <section class="view" id="v-exec" hidden>
-<div class="ex-tool" style="margin-bottom:10px"><button type="button" id="ex-print">Imprimir / salvar em PDF</button></div>
+<div class="ex-tool" style="margin-bottom:10px"><label class="sm" style="display:flex;align-items:center;gap:6px">Motivo (Acompanhamento) <select id="ex-mot" style="width:auto"></select></label><button type="button" id="ex-print">Imprimir / salvar em PDF</button></div>
 <div class="ex-wrap" id="ex-c"></div>
 </section>
 <!-- ===== CASOS DO DIA ===== -->
@@ -1402,7 +1404,11 @@ $('cs-mot').addEventListener('click',e=>{const m=e.target.closest('.mb');if(!m)r
 $('cs-oc').addEventListener('click',e=>{const m=e.target.closest('[data-c]');if(!m)return;csCat=csCat===m.dataset.c?'':m.dataset.c;csLim=30;renderCasos()});
 for(const id of ['cs-mot','cs-oc'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
 // ---------- fechamento executivo (apresentação) ----------
-let exDia='';
+let exDia='',exMot='';
+// filtro por motivo registrado no Acompanhamento: mantém só os lançamentos (dia+motorista) cujo caso tem esse motivo
+function exChaves(f){if(!exMot)return null;const ds=new Set(folhaRange(f).map(iso)),k=new Set();for(const c of (typeof casosBase==='function'?casosBase():[]))if(c.motivo===exMot&&ds.has(c.d)&&typeof c.m==='number')k.add(c.d+'|'+c.m);return k}
+const exRowsF=f=>{const k=exChaves(f),rs=rowsFor(f);return k?rs.filter(r=>k.has(r[0]+'|'+r[1])):rs};
+const exMdF=f=>{const k=exChaves(f),m=mdiasFor(f);return k?m.filter(x=>k.has(x[0]+'|'+x[1])):m};
 const pctS=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
 function exAgg(rs,col){const m=new Map();for(const r of rs){let k=r[col];if(col===2&&isMdN(D.emb[k]))k='md';let a=m.get(k);if(!a)m.set(k,a={k,t:[0,0,0,0],d:new Set(),m:new Set(),u:new Set()});a.t[1]+=r[7];a.t[2]+=r[8];a.t[3]+=r[9];a.t[0]+=r[7]+r[8]+r[9];a.d.add(r[0]);a.m.add(r[1]);if(k==='md')a.u.add(r[2])}
   const nm=a=>a.k==='md'?MDG:D[NM[col]][a.k];return [...m.values()].map(a=>({...a,nm:nm(a)})).filter(a=>a.t[0]>0&&!UNK.has(a.nm)&&!isNE(a.nm)).sort((x,y)=>y.t[0]-x.t[0])}
@@ -1428,13 +1434,14 @@ function exPorque(d,x,ctx){const ch=[],dw=new Date(d+'T12:00').getDay(),fer=feri
   return ch}
 function renderExec(){
   const f=F.folha,keys=Object.keys(D.folhas).sort(),ip=keys.indexOf(f),pf=keys[ip-1],dias=folhaRange(f).map(iso);
-  const rs=rowsFor(f),t=tot(rs),md=sumMd(mdiasFor(f)),liq=t[0]-md,prs=pf?rowsFor(pf):[],pt=tot(prs),pmd=pf?sumMd(mdiasFor(pf)):0,pliq=pt[0]-pmd;
+  if(exMot&&!exChaves(f).size)exMot='';
+  const rs=exRowsF(f),t=tot(rs),md=sumMd(exMdF(f)),liq=t[0]-md,prs=pf&&!exMot?rowsFor(pf):[],pt=tot(prs),pmd=pf&&!exMot?sumMd(mdiasFor(pf)):0,pliq=pt[0]-pmd;
   const ult=rs.reduce((m,r)=>r[0]>m?r[0]:m,''),el=ult?dias.indexOf(ult)+1:0,fechada=el>=dias.length||f<folhaAtual();
   const nm=new Set(rs.map(r=>r[1])).size,fl=filtrosTxt();
-  $('titulo').textContent='Fechamento da folha';$('sub').textContent='Apresentação · '+D.folhas[f]+(fl&&fl!=='Sem filtros'?' · '+fl:'');
+  $('titulo').textContent='Fechamento da folha';$('sub').textContent='Apresentação · '+D.folhas[f]+(fl&&fl!=='Sem filtros'?' · '+fl:'')+(exMot?' · Motivo: '+MOT[exMot].n:'');
   const vv=(a,b,inv)=>{if(!b)return '';const v=Math.round((a/b-1)*100),up=v>0;return `<small class="${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs(v)}% vs ${esc(D.folhas[pf])} (${up?'+':'−'}${hm(Math.abs(a-b))})</small>`};
-  let proj='';if(!fechada&&el){const P=projetar(f,el,r=>match(r)),pmdP=el?md/el*dias.length:md;proj=`<div><span>Projeção para ${br(dias.at(-1))}</span><b class="num">${hm(P.pj[0]-pmdP)}</b><small>líquido estimado no fechamento</small></div>`}
-  const M=metaOf(f),useM=semFiltro()&&M.t!=null,base=METAS.base==='liq'?liq:t[0];
+  let proj='';if(!fechada&&el&&!exMot){const P=projetar(f,el,r=>match(r)),pmdP=el?md/el*dias.length:md;proj=`<div><span>Projeção para ${br(dias.at(-1))}</span><b class="num">${hm(P.pj[0]-pmdP)}</b><small>líquido estimado no fechamento</small></div>`}
+  const M=metaOf(f),useM=semFiltro()&&!exMot&&M.t!=null,base=METAS.base==='liq'?liq:t[0];
   const metaB=useM?`<div><span>Meta da folha (${baseN()})</span><b class="num">${hm(M.t)}</b><small class="${base<=M.t?'dn':'up'}">${base<=M.t?'✓ dentro da meta':'acima em '+hm(base-M.t)}${fechada?'':' até agora'}</small></div>`:'';
   // ----- dia a dia
   const byD=new Map();for(const r of rs){let x=byD.get(r[0]);if(!x)byD.set(r[0],x={t:[0,0,0,0],m:new Set(),cl:new Map(),em:new Map(),ds:new Map()});x.t[1]+=r[7];x.t[2]+=r[8];x.t[3]+=r[9];const v=r[7]+r[8]+r[9];x.t[0]+=v;x.m.add(r[1]);
@@ -1461,15 +1468,16 @@ function renderExec(){
   const mo=new Map();for(const c of casF){const x=mo.get(c.motivo)||{n:0,ex:0};x.n++;x.ex+=c.ex[0];mo.set(c.motivo,x)}
   const cobre=casF.reduce((s,c)=>s+c.ex[0],0),diasAc=new Set(casF.map(c=>c.d));
   const mxMo=Math.max(1,...[...mo.values()].map(v=>v.ex||v.n));
-  const motHTML=casF.length?`<div class="cmp">${Object.keys(MOT).filter(k=>mo.has(k)).sort((a,b)=>mo.get(b).ex-mo.get(a).ex||mo.get(b).n-mo.get(a).n).map(k=>{const v=mo.get(k);return `<div class="row"><span><span class="motivo" style="--cor:${MOT[k].c}">${MOT[k].n}</span></span><span class="bars"><i style="width:${(v.ex||v.n)/mxMo*100}%;background:${MOT[k].c}"></i></span><b class="num">${hm(v.ex)} <span class="mut">${v.n} casos</span></b></div>`}).join('')}</div>
-    <p class="ex-note" style="margin-top:10px">Base: aba Acompanhamento em ${diasAc.size} dia${diasAc.size>1?'s':''} desta folha (${[...diasAc].sort().map(br).join(', ')}), cobrindo ${hm(cobre)} de hora extra (${pctS(cobre,t[0])} do total). Os demais dias ainda não têm acompanhamento registrado.</p>`
+  const motHTML=casF.length?`<div class="cmp">${Object.keys(MOT).filter(k=>mo.has(k)).sort((a,b)=>mo.get(b).ex-mo.get(a).ex||mo.get(b).n-mo.get(a).n).map(k=>{const v=mo.get(k);return `<div class="row mrow${exMot===k?' on':''}${exMot&&exMot!==k?' off':''}" data-m="${k}" tabindex="0" title="Clique para ver o relatório só com este motivo"><span><span class="motivo" style="--cor:${MOT[k].c}">${MOT[k].n}</span></span><span class="bars"><i style="width:${(v.ex||v.n)/mxMo*100}%;background:${MOT[k].c}"></i></span><b class="num">${hm(v.ex)} <span class="mut">${v.n} casos</span></b></div>`}).join('')}</div>
+    <p class="ex-note" style="margin-top:8px">${exMot?`Relatório filtrado por <b>${esc(MOT[exMot].n)}</b> · <a href="#exec" data-xm="1">mostrar todos os motivos</a>`:'Clique num motivo para filtrar o relatório inteiro (rankings, dias e totais) só pelos casos com esse motivo.'}</p><p class="ex-note" style="margin-top:4px">Base: aba Acompanhamento em ${diasAc.size} dia${diasAc.size>1?'s':''} desta folha (${[...diasAc].sort().map(br).join(', ')}), cobrindo ${hm(cobre)} de hora extra (${pctS(cobre,t[0])} do total). Os demais dias ainda não têm acompanhamento registrado.</p>`
     :`<p class="ex-note">Ainda não há registros da aba Acompanhamento nesta folha. Quando houver, os motivos (espera no cliente, aguardando descarga, ocorrências…) aparecem aqui com as horas de cada um.</p>`;
   // ----- tendência
   const tk=keys.slice(Math.max(0,ip-5),ip+1),tst=tk.map(k=>{const s=folhaStats(k);return {k,liq:s.liq}}),mxT=Math.max(60,...tst.map(s=>s.liq),useM?M.t:0);
   // ----- conclusões
-  const cl=exAgg(rs,3),mo1=exAgg(rs,1),em=exAgg(rs,2),ds=exAgg(rs,4),al=alertaMap(f);
+  const cl=exAgg(rs,3),mo1=exAgg(rs,1),em=exAgg(rs,2),ds=exAgg(rs,4),msRs=new Set(rs.map(r=>r[1])),al=new Map([...alertaMap(f)].filter(([id])=>msRs.has(id)));
   const top3=cl.slice(0,3),s3=top3.reduce((s,x)=>s+x.t[0],0),pico=top10[0];
   const ins=[];
+  if(exMot)ins.push(`<b>Recorte por motivo:</b> só os lançamentos de motoristas/dias em que o Acompanhamento registrou <b>${esc(MOT[exMot].n.toLowerCase())}</b>. Os números abaixo valem para esse recorte.`);
   ins.push(`A folha <b>${esc(D.folhas[f])}</b> ${fechada?'fechou':'está em andamento ('+el+' de '+dias.length+' dias)'} com <b>${hm(liq)} h líquidas</b> de hora extra (bruto ${hm(t[0])}, desconto Mdias ${hm(md)}).${pf&&pliq?` Em relação a ${esc(D.folhas[pf])}, ${liq>pliq?'<b>aumentou '+Math.round((liq/pliq-1)*100)+'%</b>':'<b>caiu '+Math.round((1-liq/pliq)*100)+'%</b>'} (${liq>pliq?'+':'−'}${hm(Math.abs(liq-pliq))}).${fechada?'':' A comparação considera a folha anterior inteira.'}`:''}${useM?` ${base<=M.t?'Está <b>dentro da meta</b>':'<b>Acima da meta</b> em '+hm(base-M.t)} de ${hm(M.t)}.`:''}`);
   if(top3.length)ins.push(`Os ${top3.length} clientes com mais horas — ${top3.map(x=>`<b>${esc(x.nm)}</b> (${hm(x.t[0])})`).join(', ')} — concentram <b>${pctS(s3,t[0])}</b> do total.`);
   if(mo1.length)ins.push(`<b>${nm} motoristas</b> fizeram hora extra, média de <b>${hm(t[0]/nm)}</b> por motorista. Maior volume: <b>${esc(mo1[0].nm)}</b> (${hm(mo1[0].t[0])})${mo1[1]?`, seguido de ${esc(mo1[1].nm)} (${hm(mo1[1].t[0])})`:''}.${[...al.values()].filter(a=>a.n===3).length?` ${[...al.values()].filter(a=>a.n===3).length} motorista(s) passaram de ${alCfg().a3}h na folha.`:''}`);
@@ -1477,16 +1485,17 @@ function renderExec(){
   if(pico)ins.push(`O dia de maior volume foi <b>${br(pico[0])} (${semana(pico[0])})</b>, com <b>${hm(pico[1].t[0])}</b> — ${exPorque(pico[0],pico[1],ctx).map(c=>esc(c[1])).join('; ')}.`);
   if(em.length||ds.length)ins.push(`${em.length?`Embarcador com mais horas: <b>${esc(em[0].nm)}</b> (${pctS(em[0].t[0],t[0])})`:''}${em.length&&ds.length?'. ':''}${ds.length?`Destino com mais horas: <b>${esc(ds[0].nm)}</b> (${pctS(ds[0].t[0],t[0])})`:''}.`);
   if(mo.size){const mm=[...mo.entries()].filter(([k])=>k!=='ok').sort((a,b)=>b[1].ex-a[1].ex||b[1].n-a[1].n)[0];if(mm)ins.push(`Nos dias com acompanhamento, o principal motivo registrado foi <b>${MOT[mm[0]].n.toLowerCase()}</b> (${mm[1].n} casos, ${hm(mm[1].ex)} de extra).`)}
+  { const opts=Object.keys(MOT).filter(k=>mo.has(k));$('ex-mot').innerHTML='<option value="">Todos os motivos</option>'+opts.map(k=>`<option value="${k}"${k===exMot?' selected':''}>${esc(MOT[k].n)} (${mo.get(k).n})</option>`).join('');$('ex-mot').disabled=!opts.length;$('ex-mot').title=opts.length?'':'Sem registros na aba Acompanhamento nesta folha' }
   const dur=`${br(dias[0])}/${dias[0].slice(0,4)} a ${br(dias.at(-1))}/${dias.at(-1).slice(0,4)}`;
   $('ex-c').innerHTML=`
   <div class="ex-hero"><div class="eb">EF Soluções Logísticas · Fechamento de horas extras</div><h2>Folha ${esc(D.folhas[f])}</h2><div class="per">Período ${dur}</div>
-    <span class="stt">${fechada?'Folha fechada':'Em andamento · dados até '+br(ult)}</span>${fl&&fl!=='Sem filtros'?`<div class="fl">Filtros: ${esc(fl)}</div>`:''}
+    <span class="stt">${fechada?'Folha fechada':'Em andamento · dados até '+br(ult)}</span>${exMot?` <button type="button" class="stt mchip" data-xm="1" title="Tirar o filtro de motivo">Motivo: ${esc(MOT[exMot].n)} ✕</button>`:''}${fl&&fl!=='Sem filtros'?`<div class="fl">Filtros: ${esc(fl)}</div>`:''}
     <div class="ex-big"><div><span>Total líquido de horas extras</span><b class="num">${hm(liq)}</b>${vv(liq,pliq)}</div><div><span>Bruto</span><b class="num">${hm(t[0])}</b><small>antes do desconto Mdias</small></div><div><span>Desconto Mdias</span><b class="num">−${hm(md)}</b><small>pago pelo embarcador</small></div>${proj||metaB||`<div><span>Motoristas com extra</span><b class="num">${nm}</b><small>${hm(t[0]/Math.max(1,nm))} por motorista</small></div>`}</div></div>
   <div class="ex-k">${[['Extra 50%',t[2],pt[2]],['Extra 100%',t[3],pt[3]],['Interjornada',t[1],pt[1]]].map(([n,a,b])=>`<div><span>${n}</span><b class="num">${hm(a)}</b><small>${pctS(a,t[0])} do total${b?` · <span class="${a>b?'vup':'vdn'}">${a>b?'▲':'▼'}${Math.abs(Math.round((a/b-1)*100))}%</span>`:''}</small></div>`).join('')}
     <div><span>Motoristas</span><b class="num">${nm}</b><small>${hm(t[0]/Math.max(1,nm))} por motorista</small></div><div><span>Dias com extra</span><b class="num">${dd.length}</b><small>média ${hm(medDia)}/dia</small></div><div><span>Acima de ${alCfg().a3}h</span><b class="num">${[...al.values()].filter(a=>a.n===3).length}</b><small>${[...al.values()].filter(a=>a.n===2).length} entre ${alCfg().a2}h e ${alCfg().a3}h</small></div></div>
   <div class="card ex-ins"><h2>Principais conclusões</h2><ol>${ins.map(s=>`<li>${s}</li>`).join('')}</ol></div>
   <div class="ex-2">
-    <div class="card ex-sec"><h2>Evolução das últimas folhas<small>líquido${useM?' · meta da folha':''}</small></h2>
+    <div class="card ex-sec"><h2>Evolução das últimas folhas<small>líquido${useM?' · meta da folha':''}${exMot?' · sem o recorte de motivo':''}</small></h2>
       <div class="tr6">${useM?`<div class="mt-tag" style="bottom:${Math.round(M.t/mxT*120)}px"><span>Meta ${hm(M.t)}</span></div>`:''}${tst.map(s=>`<div class="c${s.k===f?' on':''}" data-f="${s.k}" title="${esc(D.folhas[s.k])}: ${hm(s.liq)}"><b class="num"><span class="lg-v">${hm(s.liq)}</span><span class="sm-v">${Math.round(s.liq/60)}h</span></b><i style="height:${Math.max(2,Math.round(s.liq/mxT*120))}px"></i></div>`).join('')}</div>
       <div class="tr6x">${tst.map(s=>`<span><span class="lg-v">${esc(short(s.k))}</span><span class="sm-v">${esc(short(s.k).slice(0,3))}</span>${s.k===f&&!fechada?'*':''}</span>`).join('')}</div>${!fechada?'<p class="ex-note">* folha em andamento</p>':''}</div>
     <div class="card ex-sec"><h2>Composição das horas<small>barra fina = ${pf?esc(D.folhas[pf]):'folha anterior'}</small></h2>
@@ -1508,9 +1517,13 @@ $('ex-c').addEventListener('click',e=>{
   const it=e.target.closest('.rk .it');if(it){const col=+it.closest('.rk').dataset.col,k=['','mot','emb','cli','dst'][col];
     if(it.dataset.k==='md'){const us=it.dataset.u;F[k]=F[k]===us?'':us}else togF(k,it.dataset.k,isMulti(e));render();return}
   const c=e.target.closest('#ex-dc .c[data-d]');if(c){exDia=exDia===c.dataset.d?'':c.dataset.d;renderExec();return}
+  const mr=e.target.closest('.mrow[data-m]');if(mr){exMot=exMot===mr.dataset.m?'':mr.dataset.m;exDia='';renderExec();$('ex-c').scrollIntoView({behavior:'smooth'});return}
+  if(e.target.closest('[data-xm]')){e.preventDefault();exMot='';renderExec();return}
   const tf=e.target.closest('.tr6 .c[data-f]');if(tf){F.folha=tf.dataset.f;$('f-folha').value=F.folha;render()}});
 $('ex-c').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.rk .it'))e.target.click()});
 $('ex-print').onclick=()=>window.print();
+$('ex-mot').onchange=()=>{exMot=$('ex-mot').value;exDia='';renderExec()};
+$('ex-c').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.mrow'))e.target.click()});
 // ---------- relatório detalhado ----------
 let detDias=[],detFolha='',detSort={c:'d',d:-1},detLim=100;
 const viag=r=>Array.isArray(r[12])?r[12]:null;
@@ -1589,8 +1602,8 @@ function dadosRelatorio(){
     R.tabelas.push({nome:'Lançamentos',grande:true,cols:[['Data',T],['Motorista',T],['Tipo',T],['Perfil',T],['Embarcador',T],['Cliente',T],['Destino',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Total',H]],
       rows:[...rs].sort((a,b)=>a[0].localeCompare(b[0])).map(r=>[brA(r[0]),D.mot[r[1]],D.tipo[r[5]],perfN(r[11]),nmV(D.emb[r[2]]),nmV(D.cli[r[3]]),nmV(D.dst[r[4]]),r[8],r[9],r[7],r[7]+r[8]+r[9]])});
   }else if(view==='exec'){
-    const f=F.folha,rs=rowsFor(f),t=tot(rs),md=sumMd(mdiasFor(f));
-    R.resumo=[['Folha',D.folhas[f]],['Filtros',R.filtros],['Total líquido',t[0]-md,H],['Bruto',t[0],H],['Desconto Mdias',md,H],['Extra 50%',t[2],H],['Extra 100%',t[3],H],['Interjornada',t[1],H],['Motoristas',new Set(rs.map(r=>r[1])).size,N]];
+    const f=F.folha,rs=exRowsF(f),t=tot(rs),md=sumMd(exMdF(f));
+    R.resumo=[['Folha',D.folhas[f]],['Filtros',R.filtros],['Motivo (Acompanhamento)',exMot?MOT[exMot].n:'Todos'],['Total líquido',t[0]-md,H],['Bruto',t[0],H],['Desconto Mdias',md,H],['Extra 50%',t[2],H],['Extra 100%',t[3],H],['Interjornada',t[1],H],['Motoristas',new Set(rs.map(r=>r[1])).size,N]];
     const tb=(nome,col,princ)=>({nome,principal:!!princ,cols:[['Posição',N],[nome.replace(/s$/,''),T],['Total',H],['% do total',T],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Motoristas',N],['Dias',N]],rows:exAgg(rs,col).map((x,i)=>[i+1,x.nm,x.t[0],pctS(x.t[0],t[0]),x.t[2],x.t[3],x.t[1],x.m.size,x.d.size])});
     R.tabelas.push(tb('Clientes',3,1),tb('Motoristas',1),tb('Destinos',4),tb('Embarcadores',2));
     const byD=new Map();for(const r of rs){const x=byD.get(r[0])||[0,0,0,0,new Set()];x[1]+=r[7];x[2]+=r[8];x[3]+=r[9];x[0]+=r[7]+r[8]+r[9];x[4].add(r[1]);byD.set(r[0],x)}
