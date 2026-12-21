@@ -157,10 +157,11 @@ COLS_ACOMP = {  # campo: nomes aceitos no cabeçalho (sem acento, maiúsculo)
     'qped': ['QTD PEDIDOS DE DESCARGA'], 'qoc': ['QTD OCORRENCIAS'], 'hoc': ['HORAS EM OCORRENCIA', 'TEMP DE OCORRENCIA'],
     'ini': ['INICIO DO DIA', 'INICIO DE JORNADA', 'INICIO DA JORNADA'], 'inif': ['INICIO (DE ONDE VEIO)'],
     'fim': ['FIM DO DIA', 'FIM DE JORNADA', 'FIM DA JORNADA'], 'fimf': ['FIM (DE ONDE VEIO)'], 'dur': ['DURACAO DO DIA', 'DURACAO DA JORNADA'],
+    'rnova': ['REMESSA NOVA COM JORNADA ABERTA'], 'p924': ['PASSA DE 9H24'],
     'oc': ['OCORRENCIAS', 'OCORRENCIA'], 'aberto': ['AINDA EM ABERTO', 'EM ABERTO'], 'obs': ['OBSERVACAO', 'OBSERVACOES', 'OBS'],
 }
 CAMPOS_ACOMP = ['data', 'mot', 'grupo', 'rem', 'carr', 'cli', 'dst', 'agenda', 'cheg', 'said', 'hcli', 'dias',
-                'rota', 'hped', 'qped', 'qoc', 'hoc', 'oc', 'aberto', 'obs', 'ini', 'inif', 'fim', 'fimf', 'dur']
+                'rota', 'hped', 'qped', 'qoc', 'hoc', 'oc', 'aberto', 'obs', 'ini', 'inif', 'fim', 'fimf', 'dur', 'rnova', 'p924']
 TIPO_ACOMP = {'agenda': 'dh', 'cheg': 'dh', 'said': 'dh', 'ini': 'dh', 'fim': 'dh', 'dur': 'dur', 'hcli': 'dur', 'rota': 'dur', 'hped': 'dur', 'hoc': 'dur',
               'dias': 'int', 'qped': 'int', 'qoc': 'int'}
 

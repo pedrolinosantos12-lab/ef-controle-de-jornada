@@ -639,6 +639,17 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
 .ocs{margin-top:8px;font-size:13px}.ocs summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:4px}
 .ocs .cat{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:6px;background:#fef3f2;color:#b42318;border:1px solid #fecdca;margin:0 4px 4px 0}
 .ocs p{margin:4px 0 0;overflow-wrap:anywhere;color:#344054}
+.rnb{margin-top:10px;border:2px solid #9e1f63;background:#fdf2f8;border-radius:10px;padding:10px 12px}
+.rnh{font-weight:800;color:#9e1f63;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.rnp{background:#9e1f63;color:#fff;font-size:11.5px;padding:1px 8px;border-radius:20px}
+.rnt{font-size:13.5px;margin-top:4px;color:#3b0a26}
+.rnbar{position:relative;height:16px;border-radius:5px;background:rgba(0,0,0,.06);margin:24px 0 4px}
+.rnbar i{position:absolute;top:0;bottom:0;border-radius:5px}.rnbar i.ja{left:0;background:#001f5f}.rnbar i.pj{background:repeating-linear-gradient(45deg,#9e1f63 0 5px,#f5c2dc 5px 10px)}
+.rnbar .lim{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed #d92d20}.rnbar .lim span{position:absolute;top:-17px;left:-28px;font-size:11px;font-weight:700;color:#b42318;white-space:nowrap}
+.rnl{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#5b2340}.rnl i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}.rnl i.pjl{background:repeating-linear-gradient(45deg,#9e1f63 0 3px,#f5c2dc 3px 6px)}
+.tl .rnm{position:absolute;top:-8px;bottom:-8px;width:0;border-left:3px solid #9e1f63;z-index:2}.tl .rnm span{position:absolute;top:-17px;left:4px;font-size:10.5px;font-weight:800;color:#9e1f63;white-space:nowrap}
+.rn-list{border:2px solid #9e1f63;background:#fff}.rn-list h2{color:#9e1f63}
+.rn-t{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}.rn-t th{text-align:left;font-size:12px;color:var(--mut);border-bottom:2px solid #9e1f63;padding:5px}.rn-t td{border-bottom:1px solid var(--line);padding:7px 5px}.rn-t tr[data-n]{cursor:pointer}.rn-t tr[data-n]:hover{background:#fdf2f8}
+@media(max-width:700px){.rn-t thead{display:none}.rn-t tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}.rn-t td{border:0;padding:0;font-size:13px}.rn-t td.w{grid-column:1/-1}.rn-t td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:var(--mut)}}
 .just{overflow-wrap:anywhere;margin-top:10px;padding:8px 10px;border-radius:8px;background:#f5f8ff;border:1px solid #dbe6fb;font-size:13.5px;line-height:1.45}
 .just b:first-child{color:var(--brand)}
 .oc-l{display:grid;gap:4px}.oc-l div{display:flex;justify-content:space-between;gap:8px;font-size:14px;border-bottom:1px solid var(--line);padding:5px 0;cursor:pointer}.oc-l div:hover{background:rgba(0,0,0,.02)}.oc-l div.on{font-weight:700;color:var(--brand)}
@@ -657,13 +668,14 @@ td.pos{font-weight:700;color:var(--mut);width:40px}
   <div class="card"><h2>Por que teve hora extra</h2><div class="mut sm">Motivo principal de cada caso · clique para filtrar</div><div class="mot-bars" id="cs-mot"></div></div>
   <div class="card"><h2>Ocorrências por tipo</h2><div class="mut sm">Do campo Ocorrências · clique para filtrar</div><div class="oc-l" id="cs-oc"></div></div>
 </div>
+<div class="card rn-list" id="cs-rn" hidden style="margin-bottom:14px"></div>
 <div class="card sec">
   <div class="head"><div><h2>Casos</h2><div class="mut sm">Linha do tempo de cada motorista: jornada do dia, em rota até o cliente, tempo no cliente e o horário da agenda</div></div></div>
   <div class="lg"><span><i style="background:rgba(0,31,95,.07);border:2px solid #001f5f"></i>Jornada do dia (início → fim)</span><span><i style="background:#98a2b3"></i>Em rota até o cliente</span><span><i style="background:#f5b400"></i>No cliente</span><span><i style="background:repeating-linear-gradient(45deg,#f5b400 0 4px,#fde68a 4px 8px)"></i>Ainda no cliente (sem saída)</span><span><i style="background:#344054;width:3px"></i>Agenda</span></div>
   <div class="cs-ctl"><input id="cs-busca" type="search" placeholder="Buscar motorista, cliente, destino, remessa ou ocorrência" aria-label="Buscar casos">
     <select id="cs-ord" aria-label="Ordenar casos"><option value="ex">Maior hora extra</option><option value="dur">Maior jornada do dia</option><option value="cli">Mais tempo no cliente</option><option value="ped">Mais tempo aguardando descarga</option><option value="oc">Mais ocorrências</option><option value="nome">Nome</option></select>
     <select id="cs-gp" aria-label="Operação"><option value="">Todas as operações</option></select>
-    <label class="chk"><input type="checkbox" id="cs-soex"> Só com hora extra</label><label class="chk"><input type="checkbox" id="cs-ab"> Só em aberto</label></div>
+    <label class="chk"><input type="checkbox" id="cs-soex"> Só com hora extra</label><label class="chk"><input type="checkbox" id="cs-ab"> Só em aberto</label><label class="chk"><input type="checkbox" id="cs-rnf"> Só remessa nova c/ jornada aberta</label></div>
   <div id="cs-lista"></div>
   <button class="more" id="cs-mais" type="button">Mostrar mais</button>
 </div>
@@ -1306,7 +1318,7 @@ function renderAlertas(){const c=alCfg(),m=alertaMap(),el=$('alertas');
 const alBadge=id=>{const a=D&&alertaMap().get(id);return a?`<span class="al a${a.n}" title="${hm(a.t)} na folha">${a.rot}</span>`:''};
 
 // ---------- casos do dia (aba Acompanhamento) ----------
-const MOT={oc:{n:'Ocorrência',c:'#d92d20'},ped:{n:'Aguardando liberar descarga',c:'#e8590c'},cli:{n:'Muito tempo no cliente',c:'#c98a00'},atr:{n:'Chegou depois da agenda',c:'#7a5af8'},rota:{n:'Muito tempo em rota',c:'#667085'},jor:{n:'Jornada longa (12h+)',c:'#0e9384'},ok:{n:'Sem motivo registrado',c:'#98a2b3'}};
+const MOT={rnova:{n:'Remessa nova com jornada aberta',c:'#9e1f63'},oc:{n:'Ocorrência',c:'#d92d20'},ped:{n:'Aguardando liberar descarga',c:'#e8590c'},cli:{n:'Muito tempo no cliente',c:'#c98a00'},atr:{n:'Chegou depois da agenda',c:'#7a5af8'},rota:{n:'Muito tempo em rota',c:'#667085'},jor:{n:'Jornada longa (12h+)',c:'#0e9384'},ok:{n:'Sem motivo registrado',c:'#98a2b3'}};
 let csDias=[],csFolha='',csLim=30,csMot='',csCat='';
 const pDH=s=>s?new Date(s.replace(' ','T')+':00'):null,fDH=(t,ref)=>{if(!t)return '—';const d=iso(t),h=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');return d===ref?h:br(d)+' '+h};
 const soData=t=>t&&t.getHours()===0&&t.getMinutes()===0;
@@ -1320,17 +1332,30 @@ function casosBase(){const A=D.acomp;if(!A||!A.linhas||!A.campos||!A.campos.incl
     c.cli=un('cli',g('cli')||'');c.dst=un('dst',g('dst')||'');c.ag=pDH(g('agenda'));c.ch=pDH(g('cheg'));c.sa=pDH(g('said'));
     c.hcliPl=g('hcli');c.dias=g('dias');c.rota=g('rota');c.hped=g('hped');c.qped=g('qped')||0;c.qoc=g('qoc')||0;c.hoc=g('hoc');
     c.ini=pDH(g('ini'));c.fim=pDH(g('fim'));c.inif=g('inif')||'';c.fimf=g('fimf')||'';c.dur=g('dur')??(c.ini&&c.fim?Math.round((c.fim-c.ini)/6e4):null);
+    c.rnTxt=g('rnova')||'';c.rn=null;
+    if(c.rnTxt){const m=c.rnTxt.match(/rem\.?\s*(.+?)\s+recebida\s+(\d{1,2}:\d\d)\s+com\s+(\d+)h(\d+)\s+de\s+jornada(?:.*?agenda\s+(\d{1,2}:\d\d)\s*\((\d+)h(\d+)\))?/i);
+      c.rn={txt:c.rnTxt,rem:m?m[1]:'',hora:m?m[2]:'',jorAt:m?+m[3]*60+ +m[4]:null,ag:m&&m[5]?m[5]:'',jorAg:m&&m[6]?+m[6]*60+ +m[7]:null,passa:/^s/i.test(g('p924')||'')||/passa de 9h24/i.test(c.rnTxt)};
+      if(c.rn.hora){const [h,mi]=c.rn.hora.split(':').map(Number);let t=new Date(c.d+'T00:00:00');t.setHours(h,mi);if(c.ini&&t<c.ini)t=new Date(+t+864e5);c.rn.t=t}}
     c.oc=g('oc')||'';c.ab=g('aberto')||'';c.obs=g('obs')||'';c.cats=ocCats(c.oc);if(c.oc&&!c.cats.length)c.cats=['Outros'];
     // tempo no cliente: saída − chegada (medido); sem saída, usa o valor da planilha
     c.tcli=c.ch&&c.sa?Math.round((c.sa-c.ch)/6e4):c.hcliPl;c.noCli=!!(c.ch&&!c.sa);
     c.atraso=c.ag&&c.ch&&!soData(c.ag)?Math.round((c.ch-c.ag)/6e4):null;
     const e=typeof c.m==='number'?ex.get(c.d+'|'+c.m):null;c.ex=e||[0,0,0,0];
-    c.motivo=c.qoc>0||c.oc?'oc':(c.hped>0||/descarga n[aã]o solicitada/i.test(c.ab))?'ped':(c.tcli||0)>=240?'cli':(c.atraso||0)>=60?'atr':(c.rota||0)>=240||/em rota/i.test(c.ab)?'rota':(c.dur||0)>=720?'jor':'ok';
-    c.busca=norm([c.nome,c.grupo,c.rem,c.carr,c.cli,c.dst,c.oc,c.ab,c.obs].join(' '));return c});
+    c.motivo=c.rn?'rnova':c.qoc>0||c.oc?'oc':(c.hped>0||/descarga n[aã]o solicitada/i.test(c.ab))?'ped':(c.tcli||0)>=240?'cli':(c.atraso||0)>=60?'atr':(c.rota||0)>=240||/em rota/i.test(c.ab)?'rota':(c.dur||0)>=720?'jor':'ok';
+    c.busca=norm([c.nome,c.grupo,c.rem,c.carr,c.cli,c.dst,c.oc,c.ab,c.obs,c.rnTxt].join(' '));return c});
   A._ok=true;return A._c}
+
+// remessa nova recebida com a jornada ainda aberta: barra da jornada (já cumprida → até a nova agenda) com o limite de 9h24
+const LIM924=564;
+function rnBox(c){const r=c.rn,mx=Math.max(LIM924,r.jorAg||0,r.jorAt||0,c.dur||0)*1.08,P=v=>(v/mx*100).toFixed(1);
+  return `<div class="rnb"><div class="rnh">⚠ Remessa nova com jornada aberta${r.passa?'<span class="rnp">passa de 9h24</span>':''}</div>
+  <div class="rnt">Recebeu ${r.rem?'a remessa <b>'+esc(r.rem)+'</b>':'nova remessa'}${r.hora?' às <b>'+r.hora+'</b>':''}${r.jorAt!=null?' com <b>'+hm(r.jorAt)+'</b> de jornada já cumprida':''}${r.ag?'. Agenda <b>'+r.ag+'</b>':''}${r.jorAg!=null?': a jornada chega a <b>'+hm(r.jorAg)+'</b>':''}.</div>
+  ${r.jorAt!=null?`<div class="rnbar" role="img" aria-label="Jornada já cumprida ${hm(r.jorAt)}${r.jorAg!=null?', projetada '+hm(r.jorAg):''}, limite 9h24"><i class="ja" style="width:${P(r.jorAt)}%"></i>${r.jorAg!=null&&r.jorAg>r.jorAt?`<i class="pj" style="left:${P(r.jorAt)}%;width:${P(r.jorAg-r.jorAt)}%"></i>`:''}<span class="lim" style="left:${P(LIM924)}%"><span>limite 9h24</span></span></div>
+  <div class="rnl"><span><i style="background:#001f5f"></i>Jornada até receber (${hm(r.jorAt)})</span>${r.jorAg!=null?`<span><i class="pjl"></i>Até a nova agenda (+${hm(r.jorAg-r.jorAt)})</span>`:''}${c.dur?`<span>Jornada real do dia: <b>${hm(c.dur)}</b></span>`:''}</div>`:`<div class="mut sm">${esc(r.txt)}</div>`}</div>`}
 function justTexto(c){const p=[],ref=c.d;
   p.push(`${c.grupo?c.grupo+' · ':''}${c.carr?'Carregamento '+c.carr+', ':''}${c.cli||'cliente não informado'}${c.dst?' ('+c.dst+')':''}${c.rem?', remessa '+c.rem:''}.`);
   if(c.ini||c.fim)p.push(`${c.ini?`Iniciou o dia ${fDH(c.ini,ref)}${c.inif?' ('+c.inif+')':''}`:''}${c.ini&&c.fim?' e ':''}${c.fim?`${c.ini?'terminou':'Terminou'} ${fDH(c.fim,ref)}${c.fimf?' ('+c.fimf+')':''}`:''}${c.dur?`: ${hm(c.dur)} de jornada`:''}.`);
+  if(c.rn)p.push(`REMESSA NOVA COM JORNADA ABERTA: recebeu ${c.rn.rem?'a remessa '+c.rn.rem:'nova remessa'}${c.rn.hora?' às '+c.rn.hora:''}${c.rn.jorAt!=null?' com '+hm(c.rn.jorAt)+' de jornada já cumprida':''}${c.rn.ag?'; agenda '+c.rn.ag:''}${c.rn.jorAg!=null?', levando a jornada a '+hm(c.rn.jorAg):''}${c.rn.passa?' (passa de 9h24)':''}.`);
   if(c.ag)p.push(`Agenda ${soData(c.ag)?br(iso(c.ag)):fDH(c.ag,ref)}.`);
   if(c.rota)p.push(`${hm(c.rota)} em rota até o cliente.`);
   if(c.ch)p.push(`Chegou ${fDH(c.ch,ref)}${c.atraso!=null?` (${c.atraso>0?hm(c.atraso)+' depois':hm(-c.atraso)+' antes'} da agenda)`:''}${c.sa?`, saiu ${fDH(c.sa,ref)}: ${hm(c.tcli)} no cliente`:`, ainda no cliente${c.tcli?' ('+hm(c.tcli)+' até a atualização)':''}`}.`);
@@ -1360,13 +1385,16 @@ function renderCasos(){
   const todos=casosFiltrados();
   const gps=[...new Set(todos.map(c=>c.grupo).filter(Boolean))].sort(),gsel=$('cs-gp').value;
   $('cs-gp').innerHTML='<option value="">Todas as operações</option>'+gps.map(g=>`<option${g===gsel?' selected':''}>${esc(g)}</option>`).join('');
-  const cs=todos.filter(c=>(!$('cs-soex').checked||c.ex[0]>0)&&(!$('cs-ab').checked||c.ab)&&(!$('cs-gp').value||c.grupo===$('cs-gp').value));
+  const cs=todos.filter(c=>(!$('cs-soex').checked||c.ex[0]>0)&&(!$('cs-ab').checked||c.ab)&&(!$('cs-rnf').checked||c.rn)&&(!$('cs-gp').value||c.grupo===$('cs-gp').value));
   const S=k=>cs.reduce((a,c)=>a+(c[k]||0),0),ex=cs.reduce((a,c)=>a+c.ex[0],0),comEx=cs.filter(c=>c.ex[0]>0).length;
   $('cs-tit').textContent=csDias.length===1?'Resumo de '+br(csDias[0]):csDias.length?'Resumo de '+csDias.length+' dias':'Resumo';
   $('cs-sub').textContent=`${cs.length} casos acompanhados · ${comEx} com hora extra lançada`+(csDias.length>1?' · '+csDias.map(br).join(', '):'');
   const semHs=csDias.filter(d=>!D.rows.some(r=>r[0]===d));
   $('cs-kpi').innerHTML=[['Hora extra',hm(ex),semHs.length?'sem lançamento em '+semHs.map(br).join(', '):'da aba Hs. Lotação'],['Tempo no cliente',hm(S('tcli')),cs.filter(c=>c.tcli).length+' casos'],['Aguardando descarga',hm(S('hped')),cs.filter(c=>c.hped).length+' casos'],['Em ocorrência',hm(S('hoc')),cs.filter(c=>c.hoc).length+' casos'],
     ['Em rota até o cliente',hm(S('rota')),cs.filter(c=>c.rota).length+' casos'],['Ocorrências',S('qoc'),cs.filter(c=>c.qoc||c.oc).length+' motoristas'],['Jornada média',(()=>{const v=cs.filter(c=>c.dur);return v.length?hm(v.reduce((a,c)=>a+c.dur,0)/v.length):'—'})(),cs.filter(c=>c.dur>=720).length+' com 12h ou mais'],['Ainda em aberto',cs.filter(c=>c.ab).length,'no cliente, em rota…']].map(([a,b,c])=>`<div><span>${a}</span><b class="num">${b}</b><small>${c}</small></div>`).join('');
+  const rns=todos.filter(c=>c.rn).sort((a,b)=>a.d.localeCompare(b.d)||(b.rn.jorAg||0)-(a.rn.jorAg||0)),rnEl=$('cs-rn');rnEl.hidden=!rns.length;
+  if(rns.length)rnEl.innerHTML=`<h2>⚠ Remessa nova com jornada aberta · ${rns.length} caso${rns.length>1?'s':''}${rns.filter(c=>c.rn.passa).length?` · ${rns.filter(c=>c.rn.passa).length} passa${rns.filter(c=>c.rn.passa).length>1?'m':''} de 9h24`:''}</h2><div class="mut sm">Motorista recebeu uma nova remessa antes de encerrar a jornada — a jornada se estende até a nova agenda. Clique para ver o caso.</div>
+    <table class="rn-t"><thead><tr><th>Motorista</th><th>Dia</th><th>Remessa nova</th><th>Recebida</th><th>Jornada no momento</th><th>Agenda</th><th>Jornada até a agenda</th><th>9h24</th></tr></thead><tbody>${rns.map(c=>`<tr data-n="${esc(c.nome)}" tabindex="0"><td class="w"><b>${esc(c.nome)}</b></td><td data-l="Dia">${br(c.d)}</td><td data-l="Remessa">${esc(c.rn.rem||'—')}</td><td data-l="Recebida">${c.rn.hora||'—'}</td><td data-l="Jornada no momento">${c.rn.jorAt!=null?hm(c.rn.jorAt):'—'}</td><td data-l="Agenda">${c.rn.ag||'—'}</td><td data-l="Jornada até a agenda"><b style="color:#9e1f63">${c.rn.jorAg!=null?hm(c.rn.jorAg):'—'}</b></td><td data-l="9h24">${c.rn.passa?'<span class="rnp">passa</span>':'<span class="mut">não passa</span>'}</td></tr>`).join('')}</tbody></table>`;
   const mc=new Map();for(const c of cs){const m=mc.get(c.motivo)||{n:0,ex:0};m.n++;m.ex+=c.ex[0];mc.set(c.motivo,m)}
   const mx=Math.max(1,...[...mc.values()].map(v=>v.n));
   $('cs-mot').innerHTML=Object.keys(MOT).filter(k=>mc.has(k)).map(k=>{const v=mc.get(k);return `<div class="mb${csMot===k?' on':''}" data-k="${k}" tabindex="0"><span><span class="motivo" style="--cor:${MOT[k].c}">${MOT[k].n}</span></span><span class="t"><i style="width:${v.n/mx*100}%;background:${MOT[k].c}"></i></span><span class="num"><b>${v.n}</b> casos${v.ex?' · '+hm(v.ex)+' extra':''}</span></div>`}).join('')||'<div class="mut">Nenhum caso nos dias escolhidos.</div>';
@@ -1380,14 +1408,14 @@ function renderCasos(){
     // linha do tempo: do início da rota (ou agenda/chegada) até a saída
     let ini=c.ch&&c.rota!=null?new Date(c.ch-c.rota*6e4):null;if(ini&&c.ini&&ini<c.ini&&c.ch>=c.ini)ini=c.ini; // a rota aparece só dentro da jornada do dia
     const fimCli=c.sa||(c.ch&&c.tcli?new Date(+c.ch+c.tcli*6e4):null);
-    const pts=[ini,c.ch,fimCli,c.ini,c.fim].filter(Boolean).map(Number);let tl='';
+    const pts=[ini,c.ch,fimCli,c.ini,c.fim,c.rn&&c.rn.t].filter(Boolean).map(Number);let tl='';
     const agOk=c.ag&&!soData(c.ag)&&pts.length&&Math.min(...pts.map(p=>Math.abs(p-c.ag)))<12*36e5;if(agOk)pts.push(+c.ag);
     if(pts.length>=2&&(c.ch||c.ini)){let t0=Math.min(...pts),t1=Math.max(...pts);const pad=(t1-t0)*.04||36e5;t0-=pad;t1+=pad;const P=t=>((t-t0)/(t1-t0)*100).toFixed(2);
       const mns=[];for(let t=new Date(t0);t<=t1;){const m=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1);if(+m<t1)mns.push(m);t=m}
       tl=`<div class="tl" role="img" aria-label="Linha do tempo de ${esc(c.nome)}">${c.ini&&c.fim?`<i class="jr" style="left:${P(+c.ini)}%;width:${P(+c.fim)-P(+c.ini)}%" title="Jornada: ${fDH(c.ini,ref)} – ${fDH(c.fim,ref)} (${hm(c.dur)})"></i>`:''}${c.ini?`<span class="jm" style="left:${P(+c.ini)}%" title="Início do dia"></span>`:''}${c.fim?`<span class="jm" style="left:${P(+c.fim)}%" title="Fim do dia"></span>`:''}${mns.map(m=>`<span class="mn" style="left:${P(+m)}%"><span>${br(iso(m))}</span></span>`).join('')}
         ${ini&&c.ch?`<i style="left:${P(+ini)}%;width:${P(+c.ch)-P(+ini)}%;background:#98a2b3" title="Em rota: ${hm(c.rota)}"></i>`:''}
         ${fimCli&&c.ch?`<i style="left:${P(+c.ch)}%;width:${Math.max(.4,P(+fimCli)-P(+c.ch))}%;background:${c.sa?'#f5b400':'repeating-linear-gradient(45deg,#f5b400 0 4px,#fde68a 4px 8px)'}" title="No cliente: ${fDH(c.ch,ref)} – ${c.sa?fDH(c.sa,ref):'sem saída'} (${hm(c.tcli)})"></i>`:''}
-        ${agOk?`<span class="ag${P(+c.ag)>85?' r':P(+c.ag)<15?' l':''}" style="left:${P(+c.ag)}%"><span>Agenda ${fDH(c.ag,ref)}</span></span>`:''}</div>
+        ${c.rn&&c.rn.t?`<span class="rnm" style="left:${P(+c.rn.t)}%"><span>Nova remessa ${c.rn.hora}</span></span>`:''}${agOk?`<span class="ag${P(+c.ag)>85?' r':P(+c.ag)<15?' l':''}" style="left:${P(+c.ag)}%"><span>Agenda ${fDH(c.ag,ref)}</span></span>`:''}</div>
         <div class="tl-ax"><span style="left:0">${fDH(new Date(t0),ref)}</span><span>${fDH(new Date(t1),ref)}</span></div>`}
     const cel=(t,v,e,cl)=>`<div><span>${t}</span><b class="num">${v}</b>${e?`<em class="${cl||''}">${e}</em>`:''}</div>`;
     const longo=c.oc.length>220;
@@ -1395,6 +1423,7 @@ function renderCasos(){
       <span class="ex">${c.ex[0]?hm(c.ex[0]):'sem extra lançada'}<small>${c.ex[0]?[c.ex[2]&&'50% '+hm(c.ex[2]),c.ex[3]&&'100% '+hm(c.ex[3]),c.ex[1]&&'interj. '+hm(c.ex[1])].filter(Boolean).join(' · '):''}</small></span></h3>
       <div class="mt">${br(c.d)} (${semana(c.d)})${typeof c.m==='number'?' · '+esc([D.tipo[motTipo[c.m]],perfN(motPerf[c.m])].filter(Boolean).join(' · ')):''}</div>
       <div class="cs-op"><b>${esc(c.cli||'Cliente não informado')}</b>${c.dst?' → '+esc(c.dst):''}<div class="mut sm">${esc([c.rem&&'Remessa '+c.rem,c.carr&&'Carregamento '+c.carr].filter(Boolean).join(' · '))}</div></div>
+      ${c.rn?rnBox(c):''}
       ${tl}
       <div class="cs-g">${cel('Jornada do dia',c.dur!=null?hm(c.dur):'—',c.ini||c.fim?`${c.ini?fDH(c.ini,ref):'?'} – ${c.fim?fDH(c.fim,ref):'em andamento'}`:'',c.dur>=720?'ruim':'')}${cel('Agenda',c.ag?(soData(c.ag)?br(iso(c.ag)):fDH(c.ag,ref)):'—')}${cel('Chegada',c.ch?fDH(c.ch,ref):'—',c.atraso!=null?(c.atraso>0?hm(c.atraso)+' após a agenda':hm(-c.atraso)+' antes'):'',c.atraso>0?'ruim':'bom')}${cel('No cliente',c.tcli!=null?hm(c.tcli):'—',c.sa?'saiu '+fDH(c.sa,ref):c.ch?'sem saída registrada':'',c.noCli?'ruim':'')}${cel('Em rota',c.rota!=null?hm(c.rota):'—','até o cliente')}${cel('Pedido de descarga',c.hped?hm(c.hped):'—',c.qped?c.qped+' pedido'+(c.qped>1?'s':''):'')}${cel('Ocorrências',c.qoc||(c.oc?1:0)||'—',c.hoc?hm(c.hoc)+' em ocorrência':'',c.qoc?'ruim':'')}</div>
       ${c.oc?`<div class="ocs">${c.cats.map(t=>`<span class="cat">${esc(t)}</span>`).join('')}${longo?`<details><summary>Ver texto das ocorrências</summary><p>${esc(c.oc)}</p></details>`:`<p>${esc(c.oc)}</p>`}</div>`:''}
@@ -1405,8 +1434,10 @@ $('cs-pick').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(isMulti(e)||$('cs-multi').checked)csDias=csDias.includes(d)?csDias.filter(x=>x!==d):[...csDias,d].sort();else csDias=[d];csLim=30;renderCasos()});
 const csDiasF=()=>{const ds=folhaRange(F.folha).map(iso);return [...new Set(casosBase().filter(c=>ds.includes(c.d)).map(c=>c.d))].sort()};
 $('cs-ult').onclick=()=>{csDias=csDiasF().slice(-1);renderCasos()};$('cs-7').onclick=()=>{csDias=csDiasF().slice(-7);renderCasos()};$('cs-all').onclick=()=>{csDias=csDiasF();renderCasos()};
-$('cs-busca').oninput=()=>{csLim=30;renderCasos()};for(const id of ['cs-ord','cs-soex','cs-ab','cs-gp'])$(id).onchange=()=>{csLim=30;renderCasos()};
+$('cs-busca').oninput=()=>{csLim=30;renderCasos()};for(const id of ['cs-ord','cs-soex','cs-ab','cs-gp','cs-rnf'])$(id).onchange=()=>{csLim=30;renderCasos()};
 $('cs-mais').onclick=()=>{csLim+=50;renderCasos()};
+$('cs-rn').addEventListener('click',e=>{const tr=e.target.closest('tr[data-n]');if(!tr)return;$('cs-busca').value=tr.dataset.n;$('cs-rnf').checked=true;csLim=30;renderCasos();$('cs-lista').scrollIntoView({behavior:'smooth',block:'start'})});
+$('cs-rn').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('tr[data-n]')?.click()});
 $('cs-mot').addEventListener('click',e=>{const m=e.target.closest('.mb');if(!m)return;csMot=csMot===m.dataset.k?'':m.dataset.k;csLim=30;renderCasos()});
 $('cs-oc').addEventListener('click',e=>{const m=e.target.closest('[data-c]');if(!m)return;csCat=csCat===m.dataset.c?'':m.dataset.c;csLim=30;renderCasos()});
 for(const id of ['cs-mot','cs-oc'])$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.click()});
@@ -1491,6 +1522,7 @@ function renderExec(){
   ins.push(`Composição: <b>50%</b> ${hm(t[2])} (${pctS(t[2],t[0])}) · <b>100%</b> ${hm(t[3])} (${pctS(t[3],t[0])}) · <b>Interjornada</b> ${hm(t[1])} (${pctS(t[1],t[0])}). Domingos e feriados somaram ${hm(td.f[0])} em ${td.f[1].size} dia${td.f[1].size!==1?'s':''}.`);
   if(pico)ins.push(`O dia de maior volume foi <b>${br(pico[0])} (${semana(pico[0])})</b>, com <b>${hm(pico[1].t[0])}</b> — ${exPorque(pico[0],pico[1],ctx).map(c=>esc(c[1])).join('; ')}.`);
   if(em.length||ds.length)ins.push(`${em.length?`Embarcador com mais horas: <b>${esc(em[0].nm)}</b> (${pctS(em[0].t[0],t[0])})`:''}${em.length&&ds.length?'. ':''}${ds.length?`Destino com mais horas: <b>${esc(ds[0].nm)}</b> (${pctS(ds[0].t[0],t[0])})`:''}.`);
+  {const rr=casF.filter(c=>c.rn);if(rr.length)ins.push(`<b style="color:#9e1f63">${rr.length} remessa${rr.length>1?'s':''} nova${rr.length>1?'s':''} com jornada aberta</b> nesta folha${rr.filter(c=>c.rn.passa).length?` (${rr.filter(c=>c.rn.passa).length} passaram de 9h24)`:''}: ${rr.slice(0,4).map(c=>`${esc(c.nome)} (${br(c.d)}${c.rn.jorAg!=null?', jornada até '+hm(c.rn.jorAg):''}${c.rn.passa?' ⚠':''})`).join('; ')}.`)}
   if(mo.size){const mm=[...mo.entries()].filter(([k])=>k!=='ok').sort((a,b)=>b[1].ex-a[1].ex||b[1].n-a[1].n)[0];if(mm)ins.push(`Nos dias com acompanhamento, o principal motivo registrado foi <b>${MOT[mm[0]].n.toLowerCase()}</b> (${mm[1].n} casos, ${hm(mm[1].ex)} de extra).`)}
   { const opts=Object.keys(MOT).filter(k=>mo.has(k));$('ex-mot').innerHTML='<option value="">Todos os motivos</option>'+opts.map(k=>`<option value="${k}"${k===exMot?' selected':''}>${esc(MOT[k].n)} (${mo.get(k).n})</option>`).join('');$('ex-mot').disabled=!opts.length;$('ex-mot').title=opts.length?'':'Sem registros na aba Acompanhamento nesta folha' }
   const dur=`${br(dias[0])}/${dias[0].slice(0,4)} a ${br(dias.at(-1))}/${dias.at(-1).slice(0,4)}`;
@@ -1618,9 +1650,9 @@ function dadosRelatorio(){
   }else if(view==='casos'){
     const ls=casosFiltrados().filter(c=>(!$('cs-soex').checked||c.ex[0]>0)&&(!$('cs-ab').checked||c.ab)&&(!$('cs-gp').value||c.grupo===$('cs-gp').value)).sort((a,b)=>a.d.localeCompare(b.d)||b.ex[0]-a.ex[0]),S=k=>ls.reduce((a,c)=>a+(c[k]||0),0),dh=t=>t?brA(iso(t))+(soData(t)?'':' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')):'';
     R.resumo=[['Folha',D.folhas[F.folha]],['Dias',csDias.map(brA).join(', ')],['Filtros',R.filtros],['Casos',ls.length,N],['Hora extra',ls.reduce((a,c)=>a+c.ex[0],0),H],['Tempo no cliente',S('tcli'),H],['Aguardando descarga',S('hped'),H],['Em ocorrência',S('hoc'),H],['Em rota até o cliente',S('rota'),H],['Ocorrências',S('qoc'),N]];
-    R.tabelas.push({nome:'Casos do dia',principal:true,cols:[['Data',T],['Motorista',T],['Operação',T],['Motivo principal',T],['Hora extra',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Início do dia',T],['Início (de onde veio)',T],['Fim do dia',T],['Fim (de onde veio)',T],['Duração do dia',H],['Remessa',T],['Carregamento',T],['Cliente',T],['Destino',T],['Agenda',T],['Chegada no cliente',T],['Saída do cliente',T],['Tempo no cliente',H],['Em rota até o cliente',H],['Aguardando descarga',H],['Pedidos de descarga',N],['Ocorrências',N],['Horas em ocorrência',H],['Tipos de ocorrência',T],['Texto das ocorrências',T],['Em aberto',T],['Justificativa',T]],
+    R.tabelas.push({nome:'Casos do dia',principal:true,cols:[['Data',T],['Motorista',T],['Operação',T],['Motivo principal',T],['Hora extra',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Início do dia',T],['Início (de onde veio)',T],['Fim do dia',T],['Fim (de onde veio)',T],['Duração do dia',H],['Remessa',T],['Carregamento',T],['Cliente',T],['Destino',T],['Agenda',T],['Chegada no cliente',T],['Saída do cliente',T],['Tempo no cliente',H],['Em rota até o cliente',H],['Aguardando descarga',H],['Pedidos de descarga',N],['Ocorrências',N],['Horas em ocorrência',H],['Tipos de ocorrência',T],['Texto das ocorrências',T],['Em aberto',T],['Justificativa',T],['Remessa nova com jornada aberta',T],['Passa de 9h24',T]],
       pdf:[0,1,3,4,12,15,20,22,26,29],pdfW:{0:15,1:32,2:24,3:13,4:14,5:32,6:14,7:14,8:26},
-      rows:ls.map(c=>[brA(c.d),c.nome,c.grupo,MOT[c.motivo].n,c.ex[0],c.ex[2],c.ex[3],c.ex[1],dh(c.ini),c.inif,dh(c.fim),c.fimf,c.dur||0,c.rem,c.carr,c.cli,c.dst,dh(c.ag),dh(c.ch),dh(c.sa),c.tcli||0,c.rota||0,c.hped||0,c.qped,c.qoc,c.hoc||0,c.cats.join(', '),c.oc,c.ab,justTexto(c)])});
+      rows:ls.map(c=>[brA(c.d),c.nome,c.grupo,MOT[c.motivo].n,c.ex[0],c.ex[2],c.ex[3],c.ex[1],dh(c.ini),c.inif,dh(c.fim),c.fimf,c.dur||0,c.rem,c.carr,c.cli,c.dst,dh(c.ag),dh(c.ch),dh(c.sa),c.tcli||0,c.rota||0,c.hped||0,c.qped,c.qoc,c.hoc||0,c.cats.join(', '),c.oc,c.ab,justTexto(c),c.rnTxt,c.rn?(c.rn.passa?'Sim':'Não'):''])});
   }else if(view==='nomes'){
     R.resumo=[['O que é','Variações de digitação unificadas no painel']];
     for(const [k,t] of [['dst','Destinos'],['cli','Clientes'],['emb','Embarcadores']])R.tabelas.push({nome:t,principal:k==='dst',cols:[['Fica como',T],['Variações encontradas',T]],rows:UNIF[k].juntos.map(g=>{const n=UNIF[k].mapa.get(chaveNome(g[0]));return [n,g.filter(v=>v!==n).join(' · ')]})});
