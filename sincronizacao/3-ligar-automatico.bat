@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title EF - Ligar sincronizacao automatica
-cd /d "%~dp0"
+pushd "%~dp0"
 set PYW=
 for /f "delims=" %%i in ('where pyw 2^>nul') do if not defined PYW set "PYW=%%i"
 if not defined PYW (

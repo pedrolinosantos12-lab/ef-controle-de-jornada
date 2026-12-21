@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 title EF - Instalar sincronizacao
-cd /d "%~dp0"
+pushd "%~dp0"
 echo.
 echo  Verificando o Python...
 py -3 --version >nul 2>&1
