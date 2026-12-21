@@ -247,6 +247,8 @@ def montar_acomp(wb, mots):
     if 'data' not in col or 'mot' not in col:
         log(f'Aba {aba}: não achei as colunas Dia e Motorista; casos do dia não enviados.')
         return None
+    # colunas que o programa ainda não conhece também vão (como texto), para o site poder usá-las sem nova versão daqui
+    extras = [(i, 'x:' + _cab(h)) for i, h in enumerate(cab) if h and i not in col.values()]
     chaves = {chave_nome(n): i for i, n in enumerate(mots)}
     cache = {}
     linhas = []
@@ -268,9 +270,13 @@ def montar_acomp(wb, mots):
                 x.append(int(v) if isinstance(v, (int, float)) else None)
             else:
                 x.append(_txt(v, 1500 if c == 'oc' else 200) or 0)
+        for i, _ in extras:
+            v = r[i] if i < len(r) else None
+            x.append(_dh(v) if isinstance(v, datetime.datetime) else
+                     (_dur(v) if isinstance(v, (datetime.time, datetime.timedelta)) else (_txt(v, 500) or 0)))
         linhas.append(x)
     log(f'Aba {aba}: {len(linhas)} registros de acompanhamento.')
-    return {'aba': aba, 'campos': CAMPOS_ACOMP, 'linhas': linhas}
+    return {'aba': aba, 'campos': CAMPOS_ACOMP + [n for _, n in extras], 'versao': 4, 'linhas': linhas}
 
 
 def montar_dados(caminho, salvo_em):

@@ -1370,7 +1370,8 @@ function renderCasos(){
   if(!base.length){$('sub').textContent='Justificativas das horas extras';vz.hidden=false;secs.forEach(e=>e.hidden=true);
     vz.innerHTML='<h2>Ainda sem dados de acompanhamento</h2><p class="mut">Esta aba usa a aba "Acompanhamento" da planilha "Controle de jornada". Os dados chegam na próxima vez que o programa do PC enviar a planilha (com o sincronizar.py atualizado).</p>';return}
   vz.hidden=true;secs.forEach(e=>e.hidden=false);
-  if(!D.acomp.campos.includes('ini')){vz.hidden=false;vz.innerHTML='<h2>⚠ Início e fim do dia não chegaram</h2><p class="mut">O programa do PC que envia a planilha está na versão antiga e não manda as colunas <b>Início do dia</b>, <b>Fim do dia</b> e <b>Duração do dia</b>. Atualize o <b>sincronizar.py</b> em C:\\EF-Dashboard (zip "EF-Dashboard-atualizacao-acompanhamento") e rode o 2-testar-envio.bat.</p>'}
+  { const NEC={ini:'Início do dia',fim:'Fim do dia',dur:'Duração do dia',rnova:'Remessa nova com jornada aberta',p924:'Passa de 9h24'},falta=Object.keys(NEC).filter(k=>!D.acomp.campos.includes(k));
+    if(falta.length){vz.hidden=false;vz.innerHTML=`<h2>⚠ O programa do PC está desatualizado</h2><p class="mut">A planilha chegou sem as colunas: <b>${falta.map(k=>NEC[k]).join(', ')}</b>. No PC da empresa, troque o <b>sincronizar.py</b> em C:\\EF-Dashboard pelo da última atualização (zip "EF-Dashboard-atualizacao-remessa-nova"), rode 4-desligar, 3-ligar e 2-testar-envio. Enviada pelo PC em ${esc(D.gerado||'')}.</p>`} }
   const dias=folhaRange(F.folha).map(iso),porDia=new Map();for(const c of base)if(dias.includes(c.d))porDia.set(c.d,(porDia.get(c.d)||0)+1);
   const comHs=new Set(D.rows.map(r=>r[0])),ks=[...porDia.keys()].sort(),ult=ks.filter(d=>comHs.has(d)).at(-1)||ks.at(-1);
   if(csFolha!==F.folha){csFolha=F.folha;csDias=ult?[ult]:[];csLim=30;csMot='';csCat=''}
