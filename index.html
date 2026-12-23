@@ -442,6 +442,30 @@ td.pos{color:var(--mut);width:44px}
 .rn-t{margin-top:10px}.rn-t :is(th,td){border-color:#efd3e1}.rn-t tr[data-n]{cursor:pointer}.rn-t tr[data-n]:hover{background:#f9e3ee}
 .rn-t td:first-child b{font-family:var(--fc)}
 
+/* ---- tempo e ocorrências por cliente ---- */
+.tc-dias{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center}
+.tc-dias button{width:auto;min-height:36px;padding:0 12px;font-size:14.5px;font-weight:500}
+.tc-dias button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.tc-top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:var(--gap)}
+.tc-top button{border:0;border-radius:0;border-left:1px solid var(--line);padding:16px 18px;text-align:left;display:grid;gap:2px;align-content:start;font-weight:400}
+.tc-top button:first-child{border-left:0}.tc-top button:hover{background:var(--soft)}
+.tc-top button[aria-pressed=true]{box-shadow:inset 0 -4px 0 var(--sky)}
+.tc-top span{font-size:14.5px;color:var(--mut)}.tc-top strong{font:600 17px/1.2 var(--fc)}
+.tc-top b{font:600 30px/1.15 var(--fc);color:var(--brand)}.tc-top small{font-size:13.5px;color:var(--mut)}
+.tc-t td.mn{min-width:200px}.tc-t td.cbar{width:20%}.tc-t .bar i{background:var(--brand)}
+.tc-t td.on{font-weight:600}.tc-t tr.opn td{border-bottom:0}
+.tc-t tr.dd>td{background:var(--soft);padding:12px 16px 16px}
+.tc-v{display:grid;grid-template-columns:minmax(0,1.5fr) 70px 110px 110px 90px minmax(0,2fr);gap:2px 14px;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px;align-items:baseline}
+.tc-v.h{border:0;color:var(--mut);font-size:13.5px}.tc-v .r{text-align:right}
+@media(max-width:1099px){.tc-top{grid-template-columns:repeat(2,minmax(0,1fr))}.tc-top button:nth-child(3){border-left:0}.tc-top button:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:1099px){.tc-t,.tc-t tbody{display:block}.tc-t thead{display:none}.tc-t tr{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+ .tc-t td{border:0;padding:0!important;text-align:left}.tc-t td.pos{display:none}.tc-t td.mn{grid-column:1/-1}.tc-t td.mn{min-width:0}.tc-t td.cbar{grid-column:1/-1;width:auto}
+ .tc-t td[data-l]{align-self:end}.tc-t td[data-l]::before{content:attr(data-l);display:block;white-space:normal;font:400 13px/1.3 var(--f);color:var(--mut)}
+ .tc-t tr.dd{display:block;padding:0}.tc-t tr.dd>td{display:block;padding:8px 12px!important}
+ .tc-v.h{display:none}.tc-v{grid-template-columns:repeat(3,minmax(0,1fr))}.tc-v>:is(:first-child,:last-child){grid-column:1/-1}.tc-v .r{text-align:left}
+ .tc-v [data-l]::before{content:attr(data-l) " ";color:var(--mut);display:block;font-size:13px}}
+@media(max-width:700px){.tc-top button{padding:12px 14px}.tc-top b{font-size:25px}.tc-top strong{font-size:15.5px}}
+
 /* ---- fechamento (apresentação) ---- */
 .ex-tool{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin-bottom:var(--gap)}
 .ex-tool label{display:flex;align-items:center;gap:10px;color:var(--mut)}
@@ -702,6 +726,7 @@ dialog[open]{animation:desce .22s var(--ease)}
   <a href="#folha"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 17v-3M12 17v-4.5M16 17v-2"/></svg>Folha atual</a>
   <a href="#alertas"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>Alerta de horas</a>
   <a href="#casos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>Casos do dia</a>
+  <a href="#tempo-cliente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5V9l6-4.5 6 4.5v2M3 20.5h8M7.5 20.5v-6h4"/><circle cx="17" cy="17" r="4.5"/><path d="M17 14.8V17l1.6 1"/></svg>Tempo e ocorrências por cliente</a>
   <a href="#detalhe"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11.5M9 12h11.5M9 18h11.5M4 6h.1M4 12h.1M4 18h.1"/></svg>Relatório detalhado</a>
   <div class="ng">Analisar</div>
   <a href="#ranking"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5v-6h5.5v6M9 20.5v-13h6v13M15 20.5v-9h5.5v9M2.5 20.5h19"/></svg>Ranking, clientes e calendário</a>
@@ -885,6 +910,18 @@ dialog[open]{animation:desce .22s var(--ease)}
   <button class="more" id="cs-mais" type="button">Mostrar mais</button>
 </div>
 </section>
+<section class="view" id="v-tempo-cliente" hidden>
+<div class="card sec"><h2>Dias considerados</h2><div class="mut sm">Só entram dias com registro na aba Acompanhamento. Toque nos dias para somar.</div><div class="tc-dias" id="tc-dias"></div></div>
+<div class="tc-top" id="tc-top"></div>
+<div class="card sec">
+  <div class="head"><div><h2 id="tc-tit">Clientes</h2><div class="mut sm">Clique num cliente para ver as visitas, ou no cabeçalho para ordenar.</div></div>
+    <input id="tc-busca" type="search" placeholder="Buscar cliente" autocomplete="off" aria-label="Buscar cliente"></div>
+  <div class="scroll"><table class="tc-t" id="t-tc"></table></div>
+  <button class="more" id="tc-mais" type="button">Ver todos</button>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="tc-24"> Desconsiderar visitas acima de 24h, que podem ser saída anotada com atraso</label>
+  <p class="ex-note" id="tc-nota" style="margin-top:14px"></p>
+</div>
+</section>
 <section class="view" id="v-nomes" hidden><div id="nomes-c"></div></section>
 <section class="view" id="v-alertas" hidden><div id="alertas"></div></section>
 <section class="view" id="v-detalhe" hidden>
@@ -921,7 +958,7 @@ const SER=[{k:2,n:'Extra 50%',c:'var(--s50)'},{k:3,n:'Extra 100%',c:'var(--s100)
 const perfN=i=>{const n=D&&D.perf?D.perf[i]:'';return !n||n==='SEM PERFIL'?'':n};
 const isNE=n=>n==='NÃO ENCONTRADO',nmV=n=>isNE(n)?'':n;
 const UNK=new Set(['NÃO ENCONTRADO','NÃO INFORMADO','SEM NOME']);
-const VIEWS=['folha','fechamento','semanas','ranking','detalhe','casos','alertas','nomes','exec'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
+const VIEWS=['folha','fechamento','semanas','ranking','detalhe','casos','alertas','nomes','exec','tempo-cliente'];const KS=['mot','emb','cli','dst','tipo','perf'],COL={mot:1,emb:2,cli:3,dst:4,tipo:5,perf:11};
 let selDias=[],selWk='';let D,F={folha:'',mot:'',emb:'',cli:'',dst:'',tipo:'',perf:''},sortMot={c:6,d:-1},limMot=15,limLanc=20,selFolha='',view='folha',motTipo=[],motPerf=[],nameIx={};
 const tip=$('tip');
 function showTip(e,html){tip.innerHTML=html;tip.style.display='block';const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8),y=Math.max(8,e.clientY-tip.offsetHeight-12);tip.style.left=x+'px';tip.style.top=y+'px'}
@@ -1510,7 +1547,9 @@ function casosBase(){const A=D.acomp;if(!A||!A.linhas||!A.campos||!A.campos.incl
   const ix=Object.fromEntries(A.campos.map((c,i)=>[c,i])),ex=new Map();
   for(const r of D.rows){const k=r[0]+'|'+r[1];const e=ex.get(k)||[0,0,0,0];e[0]+=r[7]+r[8]+r[9];e[1]+=r[7];e[2]+=r[8];e[3]+=r[9];ex.set(k,e)}
   const un=(k,v)=>v&&UNIF[k]?(UNIF[k].mapa.get(chaveNome(v))||v):v;
-  A._c=A.linhas.map(x=>{const g=c=>ix[c]==null?null:x[ix[c]],c={d:g('data'),m:g('mot')};
+  const anoMax=Math.max(...D.rows.map(r=>+r[0].slice(0,4)))+2,cor=v=>{if(typeof v!=='string'||!/^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(v)||+v.slice(0,4)<anoMax)return v;
+    return new Date(Date.parse(v.slice(0,10)+'T00:00:00Z')-1462*864e5).toISOString().slice(0,10)+v.slice(10)};
+  A._c=A.linhas.map(x=>{const g=c=>ix[c]==null?null:cor(x[ix[c]]),c={d:g('data'),m:g('mot')};
     c.nome=typeof c.m==='number'?D.mot[c.m]:String(c.m);c.grupo=String(g('grupo')||'');if(c.grupo&&norm(c.grupo).endsWith(norm(c.nome)))c.grupo=c.grupo.slice(0,c.grupo.length-c.nome.length).trim();c.rem=g('rem')?String(g('rem')):'';c.carr=g('carr')||'';
     c.cli=un('cli',g('cli')||'');c.dst=un('dst',g('dst')||'');c.ag=pDH(g('agenda'));c.ch=pDH(g('cheg'));c.sa=pDH(g('said'));
     c.hcliPl=g('hcli');c.dias=g('dias');c.rota=g('rota');c.hped=g('hped');c.qped=g('qped')||0;c.qoc=g('qoc')||0;c.hoc=g('hoc');
@@ -1748,6 +1787,48 @@ $('ex-c').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.
 $('ex-print').onclick=()=>{if(NUVEM)window.print();else exportar('pdf')};
 $('ex-mot').onchange=()=>{exMot=$('ex-mot').value;exDia='';renderExec()};
 $('ex-c').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.mrow'))e.target.click()});
+// ---------- tempo e ocorrências por cliente ----------
+let tcDias=[],tcFolha='',tcSort={c:'t',d:-1},tcOpen='',tcLim=15;
+const TCM={t:{n:'Total no cliente',h:1},med:{n:'Média por visita',h:1},mx:{n:'Maior visita',h:1},esp:{n:'Esperando descarga',h:1},oc:{n:'Ocorrências'},hoc:{n:'Horas em ocorrência',h:1},ex:{n:'Hora extra',h:1},v:{n:'Visitas'},ab:{n:'Sem saída'}};
+const tcFmt=(k,v)=>v==null?'—':TCM[k].h?hm(v):String(v);
+function tempoBase(){const ds=new Set(folhaRange(F.folha).map(iso)),cl=F.cli!==''?new Set(fNomes('cli')):null,de=F.dst!==''?new Set(fNomes('dst')):null;
+  return casosBase().filter(c=>ds.has(c.d)&&(typeof c.m==='number'?(F.mot===''||fs('mot').has(c.m))&&(F.tipo===''||fs('tipo').has(motTipo[c.m]))&&(F.perf===''||fs('perf').has(motPerf[c.m])):F.mot===''&&F.tipo===''&&F.perf==='')&&(!cl||cl.has(c.cli))&&(!de||de.has(c.dst)))}
+function tempoClientes(){const sd=new Set(tcDias),cs=tempoBase().filter(c=>!tcDias.length||sd.has(c.d)),m=new Map();let sem=0;
+  for(const c of cs){if(!c.cli){sem++;continue}let a=m.get(c.cli);if(!a)m.set(c.cli,a={n:c.cli,v:0,t:0,q:0,med:null,mx:null,esp:0,oc:0,hoc:0,ex:0,ab:0,cs:[]});
+    a.v++;a.cs.push(c);a.ex+=c.ex[0];a.oc+=c.qoc||(c.oc?1:0);
+    // só tempo encerrado entra na soma: sem saída/sem fim o relógio da planilha continua correndo
+    const ok=c.ch&&c.sa&&c.tcli>=0&&!($('tc-24').checked&&c.tcli>1440);if(ok){a.t+=c.tcli;a.q++;a.mx=Math.max(a.mx||0,c.tcli)}if(c.noCli)a.ab++;
+    if(c.hped&&!/descarga/i.test(c.ab))a.esp+=ok?Math.min(c.hped,c.tcli):c.hped;
+    if(c.hoc&&!/ocorr/i.test(c.ab))a.hoc+=c.hoc}
+  for(const a of m.values())a.med=a.q?a.t/a.q:null;
+  return {ls:[...m.values()],cs,sem}}
+const tcOrd=ls=>{const {c,d}=tcSort;return ls.sort((a,b)=>(c==='n'?a.n.localeCompare(b.n,'pt-BR'):((a[c]??-1)-(b[c]??-1)))*d||b.t-a.t||a.n.localeCompare(b.n,'pt-BR'))};
+function renderTempo(){
+  if(tcFolha!==F.folha){tcFolha=F.folha;tcDias=[];tcOpen='';tcLim=15}
+  const pd=new Map();for(const c of tempoBase())pd.set(c.d,(pd.get(c.d)||0)+1);const dias=[...pd.keys()].sort();tcDias=tcDias.filter(d=>pd.has(d));
+  $('titulo').textContent='Tempo e ocorrências por cliente';$('sub').textContent='Folha '+D.folhas[F.folha]+(tcDias.length?', '+tcDias.map(br).join(', '):dias.length?', '+dias.length+' dia'+(dias.length>1?'s':'')+' com acompanhamento':'');
+  $('tc-dias').innerHTML=dias.length?`<button type="button" data-d="" aria-pressed="${!tcDias.length}">Todos os dias</button>`+dias.map(d=>`<button type="button" data-d="${d}" aria-pressed="${tcDias.includes(d)}">${br(d)} ${semana(d)}, ${pd.get(d)} caso${pd.get(d)>1?'s':''}</button>`).join(''):`<span class="mut">Nenhum registro no Acompanhamento para esta folha e estes filtros. Os registros começam em 16/12/2026.</span>`;
+  const {ls,cs,sem}=tempoClientes(),top=(k,f)=>ls.filter(f||(()=>true)).filter(a=>a[k]>0).sort((a,b)=>b[k]-a[k])[0];
+  const card=(k,t,a,sub)=>`<button type="button" data-c="${k}" aria-pressed="${tcSort.c===k}"><span>${t}</span>${a?`<b class="num">${tcFmt(k,a[k])}</b><strong>${esc(a.n)}</strong><small>${sub(a)}</small>`:'<strong>Sem registro</strong>'}</button>`;
+  const vis=a=>a.q+' visita'+(a.q>1?'s':'')+' com saída registrada';
+  $('tc-top').hidden=!ls.length;
+  $('tc-top').innerHTML=card('t','Mais tempo no cliente',top('t'),vis)+card('med','Visita mais demorada, em média',top('med',a=>a.q>=3)||top('med'),vis)+card('oc','Mais ocorrências',top('oc'),a=>'em '+a.v+' visita'+(a.v>1?'s':'')+(a.hoc?', '+hm(a.hoc)+' em ocorrência':''))+card('esp','Mais espera por descarga',top('esp'),a=>'do pedido até liberar');
+  const q=norm($('tc-busca').value.trim()),k=tcSort.c==='n'?'t':tcSort.c,ord=tcOrd(ls.filter(a=>!q||norm(a.n).includes(q))),mx=Math.max(1,...ord.map(a=>a[k]||0));
+  $('tc-tit').textContent=tcSort.c==='n'?'Clientes de A a Z':'Clientes por '+TCM[k].n.toLowerCase();
+  const cols=['t','med','mx','esp','oc','hoc','ex','v','ab'],ar=c=>tcSort.c===c?(tcSort.d<0?' ▾':' ▴'):'';
+  $('t-tc').innerHTML=`<thead><tr><th></th><th class="s" data-c="n">Cliente${ar('n')}</th><th class="cbar"></th>${cols.map(c=>`<th class="s r" data-c="${c}">${TCM[c].n}${ar(c)}</th>`).join('')}</tr></thead><tbody>`+
+    ord.slice(0,tcLim).map((a,i)=>{const ab=tcOpen===a.n,vs=ab?a.cs.slice().sort((x,y)=>(y.sa?y.tcli:-1)-(x.sa?x.tcli:-1)):[];
+      return `<tr class="cl${ab?' opn':''}" data-n="${esc(a.n)}" tabindex="0" aria-expanded="${ab}"><td class="pos num">${i+1}</td><td class="mn">${esc(a.n)}</td><td class="cbar"><span class="bar"><i style="width:${(a[k]||0)/mx*100}%"></i></span></td>${cols.map(c=>`<td class="r num${k===c?' on':''}" data-l="${TCM[c].n}">${a[c]?tcFmt(c,a[c]):'—'}</td>`).join('')}</tr>`+
+      (ab?`<tr class="dd"><td colspan="${cols.length+3}"><div class="tc-v h"><span>Motorista</span><span>Dia</span><span>Chegou</span><span>Saiu</span><span class="r">No cliente</span><span>Ocorrências e situação</span></div>${vs.map(c=>`<div class="tc-v"><span class="n-s">${esc(c.nome)}</span><span data-l="Dia">${br(c.d)}</span><span data-l="Chegou">${fDH(c.ch,c.d)}</span><span data-l="Saiu">${c.sa?fDH(c.sa,c.d):c.ch?'sem saída':'—'}</span><span class="r num" data-l="No cliente">${c.ch&&c.sa?hm(c.tcli):'—'}</span><span>${esc([c.cats.join(', '),c.ab&&'em aberto: '+c.ab].filter(Boolean).join('. '))||'<span class="mut">sem ocorrência</span>'}</span></div>`).join('')}</td></tr>`:'')}).join('')+(ord.length?'':`<tr><td colspan="${cols.length+3}" class="mut">Nenhum cliente encontrado.</td></tr>`)+'</tbody>';
+  $('tc-mais').style.display=ord.length>tcLim?'':'none';$('tc-mais').textContent=`Ver todos (${ord.length})`;
+  const n24=cs.filter(c=>c.cli&&c.ch&&c.sa&&c.tcli>1440).length,nab=cs.filter(c=>c.noCli).length,nesp=cs.filter(c=>c.hped&&/descarga/i.test(c.ab)).length;
+  $('tc-nota').textContent=`As horas somam só o que já terminou. Ficam fora da soma ${nab} visita${nab===1?'':'s'} sem saída registrada e ${nesp} pedido${nesp===1?'':'s'} de descarga ainda em aberto, porque o tempo continua contando na planilha.${n24?` ${n24} visita${n24>1?'s':''} passa${n24>1?'m':''} de 24h e ${$('tc-24').checked?'não entra'+(n24>1?'m':''):'entra'+(n24>1?'m':'')} na soma.`:''}${sem?` ${sem} registro${sem>1?'s':''} sem cliente informado não entra${sem>1?'m':''} na lista.`:''} Hora extra é a do motorista naquele dia, mesmo que ele tenha passado em mais de um lugar.${F.emb!==''?' O filtro de embarcador não se aplica a esta página.':''}`}
+$('tc-dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.d;tcDias=!d?[]:tcDias.includes(d)?tcDias.filter(x=>x!==d):[...tcDias,d].sort();tcLim=15;renderTempo()};
+$('tc-top').onclick=e=>{const b=e.target.closest('button');if(b){tcSort={c:b.dataset.c,d:-1};renderTempo()}};
+$('t-tc').onclick=e=>{const h=e.target.closest('th.s');if(h){const c=h.dataset.c;tcSort=tcSort.c===c?{c,d:-tcSort.d}:{c,d:c==='n'?1:-1};renderTempo();return}
+  const r=e.target.closest('tr.cl');if(r){tcOpen=tcOpen===r.dataset.n?'':r.dataset.n;renderTempo()}};
+$('t-tc').onkeydown=e=>{if(e.key==='Enter'){const r=e.target.closest('tr.cl');if(r)r.click()}};
+$('tc-busca').oninput=()=>{tcLim=15;renderTempo()};$('tc-mais').onclick=()=>{tcLim=9999;renderTempo()};$('tc-24').onchange=()=>renderTempo();
 // ---------- relatório detalhado ----------
 let detDias=[],detFolha='',detSort={c:'d',d:-1},detLim=40;
 const viag=r=>Array.isArray(r[12])?r[12]:null;
@@ -1832,6 +1913,11 @@ function dadosRelatorio(){
     R.tabelas.push(tb('Clientes',3,1),tb('Motoristas',1),tb('Destinos',4),tb('Embarcadores',2));
     const byD=new Map();for(const r of rs){const x=byD.get(r[0])||[0,0,0,0,new Set()];x[1]+=r[7];x[2]+=r[8];x[3]+=r[9];x[0]+=r[7]+r[8]+r[9];x[4].add(r[1]);byD.set(r[0],x)}
     R.tabelas.push({nome:'Dias',cols:[['Data',T],['Dia',T],['Feriado',T],['Total',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Motoristas',N]],rows:[...byD.entries()].sort((a,b)=>b[1][0]-a[1][0]).map(([d,x])=>[brA(d),semana(d),feriado(d)||'',x[0],x[2],x[3],x[1],x[4].size])});
+  }else if(view==='tempo-cliente'){
+    const {ls,cs}=tempoClientes(),q=norm($('tc-busca').value.trim()),o=tcOrd(ls.filter(a=>!q||norm(a.n).includes(q))),S=k=>o.reduce((s,a)=>s+a[k],0);
+    R.resumo=[['Folha',D.folhas[F.folha]],['Dias',tcDias.length?tcDias.map(brA).join(', '):'Todos com acompanhamento'],['Filtros',R.filtros],['Visitas acima de 24h',$('tc-24').checked?'Desconsideradas':'Incluídas'],['Clientes',o.length,N],['Visitas',S('v'),N],['Total no cliente',S('t'),H],['Esperando descarga',S('esp'),H],['Ocorrências',S('oc'),N],['Horas em ocorrência',S('hoc'),H]];
+    R.tabelas.push({nome:'Por cliente',principal:true,cols:[['Posição',N],['Cliente',T],['Total no cliente',H],['Média por visita',H],['Maior visita',H],['Esperando descarga',H],['Ocorrências',N],['Horas em ocorrência',H],['Hora extra',H],['Visitas',N],['Sem saída registrada',N]],rows:o.map((a,i)=>[i+1,a.n,a.t,Math.round(a.med||0),a.mx||0,a.esp,a.oc,a.hoc,a.ex,a.v,a.ab])});
+    R.tabelas.push({nome:'Visitas',grande:true,cols:[['Cliente',T],['Motorista',T],['Dia',T],['Chegada',T],['Saída',T],['No cliente',H],['Ocorrências',N],['Tipos',T],['Em aberto',T]],rows:o.flatMap(a=>a.cs.map(c=>[a.n,c.nome,brA(c.d),c.ch?fDH(c.ch,''):'',c.sa?fDH(c.sa,''):'',c.ch&&c.sa?c.tcli:0,c.qoc||(c.oc?1:0),c.cats.join(', '),c.ab]))});
   }else if(view==='casos'){
     const ls=casosFiltrados().filter(c=>(!$('cs-soex').checked||c.ex[0]>0)&&(!$('cs-ab').checked||c.ab)&&(!$('cs-gp').value||c.grupo===$('cs-gp').value)).sort((a,b)=>a.d.localeCompare(b.d)||b.ex[0]-a.ex[0]),S=k=>ls.reduce((a,c)=>a+(c[k]||0),0),dh=t=>t?brA(iso(t))+(soData(t)?'':' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')):'';
     R.resumo=[['Folha',D.folhas[F.folha]],['Dias',csDias.map(brA).join(', ')],['Filtros',R.filtros],['Casos',ls.length,N],['Hora extra',ls.reduce((a,c)=>a+c.ex[0],0),H],['Tempo no cliente',S('tcli'),H],['Aguardando descarga',S('hped'),H],['Em ocorrência',S('hoc'),H],['Em rota até o cliente',S('rota'),H],['Ocorrências',S('qoc'),N]];
@@ -1964,7 +2050,7 @@ function render(){
   fillFilters();renderRegua();
   {const n=KS.filter(k=>F[k]!=='').length;$('limpar').hidden=!n;$('limpar').textContent=n>1?`Limpar ${n} filtros`:'Limpar filtro';$('fil-n').textContent=n?`Filtros (${n})`:'Filtros'}
   if(view!=='alertas')try{renderAlertas()}catch(e){}
-  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView,nomes:renderNomes,casos:renderCasos,exec:renderExec})[view]();
+  ({folha:renderFolha,fechamento:renderFech,semanas:renderSem,ranking:renderRank,clientes:renderCli,detalhe:renderDet,alertas:renderAlView,nomes:renderNomes,casos:renderCasos,exec:renderExec,'tempo-cliente':renderTempo})[view]();
   contar();
 }
 
