@@ -154,16 +154,18 @@ COLS_ACOMP = {  # campo: nomes aceitos no cabeçalho (sem acento, maiúsculo)
     'cheg': ['CHEGADA NO CLIENTE', 'NO CLIENTE', 'CHEGADA'], 'said': ['SAIDA DO CLIENTE', 'SAIDA'],
     'hcli': ['HORAS NO CLIENTE', 'T CLIENTE', 'TEMPO NO CLIENTE'], 'dias': ['DIAS NO CLIENTE'],
     'rota': ['EM ROTA ATE O CLIENTE', 'T PERCURSO', 'TEMPO EM ROTA'], 'hped': ['HORAS PEDIDO DE DESCARGA', 'T SOLICITACAO'],
-    'qped': ['QTD PEDIDOS DE DESCARGA'], 'qoc': ['QTD OCORRENCIAS'], 'hoc': ['HORAS EM OCORRENCIA', 'TEMP DE OCORRENCIA'],
+    'qped': ['QTD PEDIDOS DE DESCARGA'],
+    'r300': ['ESPERA DESCARGA (R300 ATE AGF/AGM)', 'ESPERA DESCARGA', 'ESPERA POR DESCARGA'], 'qr300': ['QTD R300 ATE AGF/AGM', 'QTD R300'],
+    'qoc': ['QTD OCORRENCIAS'], 'hoc': ['HORAS EM OCORRENCIA', 'TEMP DE OCORRENCIA'],
     'ini': ['INICIO DO DIA', 'INICIO DE JORNADA', 'INICIO DA JORNADA'], 'inif': ['INICIO (DE ONDE VEIO)'],
     'fim': ['FIM DO DIA', 'FIM DE JORNADA', 'FIM DA JORNADA'], 'fimf': ['FIM (DE ONDE VEIO)'], 'dur': ['DURACAO DO DIA', 'DURACAO DA JORNADA'],
     'rnova': ['REMESSA NOVA COM JORNADA ABERTA'], 'p924': ['PASSA DE 9H24'],
     'oc': ['OCORRENCIAS', 'OCORRENCIA'], 'aberto': ['AINDA EM ABERTO', 'EM ABERTO'], 'obs': ['OBSERVACAO', 'OBSERVACOES', 'OBS'],
 }
 CAMPOS_ACOMP = ['data', 'mot', 'grupo', 'rem', 'carr', 'cli', 'dst', 'agenda', 'cheg', 'said', 'hcli', 'dias',
-                'rota', 'hped', 'qped', 'qoc', 'hoc', 'oc', 'aberto', 'obs', 'ini', 'inif', 'fim', 'fimf', 'dur', 'rnova', 'p924']
-TIPO_ACOMP = {'agenda': 'dh', 'cheg': 'dh', 'said': 'dh', 'ini': 'dh', 'fim': 'dh', 'dur': 'dur', 'hcli': 'dur', 'rota': 'dur', 'hped': 'dur', 'hoc': 'dur',
-              'dias': 'int', 'qped': 'int', 'qoc': 'int'}
+                'rota', 'hped', 'qped', 'qoc', 'hoc', 'oc', 'aberto', 'obs', 'ini', 'inif', 'fim', 'fimf', 'dur', 'rnova', 'p924', 'r300', 'qr300']
+TIPO_ACOMP = {'agenda': 'dh', 'cheg': 'dh', 'said': 'dh', 'ini': 'dh', 'fim': 'dh', 'dur': 'dur', 'hcli': 'dur', 'rota': 'dur', 'hped': 'dur', 'hoc': 'dur', 'r300': 'dur',
+              'dias': 'int', 'qped': 'int', 'qoc': 'int', 'qr300': 'int'}
 
 
 def _dur(v):
@@ -236,23 +238,27 @@ def montar_acomp(wb, mots):
         or next((n for n in wb.sheetnames if _cab(n).startswith('ACOMP')), None)
     if aba is None:
         return None
-    it = wb[aba].iter_rows(values_only=True)
-    cab = [_cab(c) for c in next(it)]
-    col = {}
-    for campo, nomes in COLS_ACOMP.items():
-        for n in nomes:
-            if n in cab and cab.index(n) not in col.values():
-                col[campo] = cab.index(n)
-                break
-    if 'data' not in col or 'mot' not in col:
-        log(f'Aba {aba}: não achei as colunas Dia e Motorista; casos do dia não enviados.')
-        return None
-    # colunas que o programa ainda não conhece também vão (como texto), para o site poder usá-las sem nova versão daqui
-    extras = [(i, 'x:' + _cab(h)) for i, h in enumerate(cab) if h and i not in col.values()]
     chaves = {chave_nome(n): i for i, n in enumerate(mots)}
-    cache = {}
-    linhas = []
-    for r in it:
+    cache, linhas, blocos, extras_nomes = {}, [], 0, []
+    col, extras = None, {}
+    for r in wb[aba].iter_rows(values_only=True):
+        # o cabeçalho pode estar em qualquer linha e se repetir no meio da aba com outras colunas:
+        # cada cabeçalho vale para as linhas abaixo dele, até o próximo
+        cab = [_cab(c) if isinstance(c, str) else '' for c in r]
+        if any(n in cab for n in COLS_ACOMP['data']) and any(n in cab for n in COLS_ACOMP['mot']):
+            col = {}
+            for campo, nomes in COLS_ACOMP.items():
+                for n in nomes:
+                    if n in cab and cab.index(n) not in col.values():
+                        col[campo] = cab.index(n)
+                        break
+            # colunas que o programa ainda não conhece também vão, para o site poder usá-las sem nova versão daqui
+            extras = {'x:' + h: i for i, h in enumerate(cab) if h and i not in col.values()}
+            extras_nomes += [n for n in extras if n not in extras_nomes]
+            blocos += 1
+            continue
+        if col is None:
+            continue
         g = lambda c: r[col[c]] if c in col and col[c] < len(r) else None
         d, m = g('data'), g('mot')
         if not isinstance(d, datetime.datetime) or not m:
@@ -270,13 +276,18 @@ def montar_acomp(wb, mots):
                 x.append(int(v) if isinstance(v, (int, float)) else None)
             else:
                 x.append(_txt(v, 1500 if c == 'oc' else 200) or 0)
-        for i, _ in extras:
+        ex = {}
+        for n, i in extras.items():
             v = r[i] if i < len(r) else None
-            x.append(_dh(v) if isinstance(v, datetime.datetime) else
+            ex[n] = (_dh(v) if isinstance(v, datetime.datetime) else
                      (_dur(v) if isinstance(v, (datetime.time, datetime.timedelta)) else (_txt(v, 500) or 0)))
-        linhas.append(x)
-    log(f'Aba {aba}: {len(linhas)} registros de acompanhamento.')
-    return {'aba': aba, 'campos': CAMPOS_ACOMP + [n for _, n in extras], 'versao': 4, 'linhas': linhas}
+        linhas.append((x, ex))
+    if not blocos:
+        log(f'Aba {aba}: não achei as colunas Dia e Motorista; casos do dia não enviados.')
+        return None
+    linhas = [x + [ex.get(n, 0) for n in extras_nomes] for x, ex in linhas]
+    log(f'Aba {aba}: {len(linhas)} registros de acompanhamento' + (f', em {blocos} blocos com cabeçalho próprio.' if blocos > 1 else '.'))
+    return {'aba': aba, 'campos': CAMPOS_ACOMP + extras_nomes, 'versao': 5, 'linhas': linhas}
 
 
 def montar_dados(caminho, salvo_em):
@@ -336,7 +347,7 @@ def montar_dados(caminho, salvo_em):
         a, b, c = mins(r[I['Interjornada']]), mins(r[I['EXTRA 50%']]), mins(r[I['EXTRA 100%']])
         y, m = folha_de(d)
         fk = f'{y}-{m:02d}'
-        folhas.setdefault(fk, f"{limpar(r[I['Folha']], MESES[m - 1]).capitalize()}/{y}")
+        folhas.setdefault(fk, f"{MESES[m - 1].capitalize()}/{y}")  # pela data: a coluna Folha às vezes fica com o mês anterior
         w = semana(d)
         if r[I['Semana']]:
             wklab[w][' '.join(str(r[I['Semana']]).split()).capitalize()] += 1
