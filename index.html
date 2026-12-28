@@ -536,6 +536,7 @@ td.pos{color:var(--mut);width:44px}
 .cmp .mrow:hover{background:var(--soft)}.cmp .mrow.on{background:var(--tint);box-shadow:inset 0 0 0 1px #9fd0fb}.mrow.off{opacity:.45}
 #ep-kpi{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:1099px){#ep-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:700px){#ep-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#ep-modo[hidden],#ep-24l[hidden]{display:none}
 .ep-2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--gap);margin-bottom:var(--gap)}
 .ep-v{display:grid;grid-template-columns:minmax(0,1.5fr) 56px minmax(0,1.7fr) 96px 96px 96px 130px 90px;gap:2px 14px;padding:9px 0;border-top:1px solid var(--line);font-size:15px;align-items:baseline}
 .ep-v.h{border:0;color:var(--mut);font-size:13.5px}.ep-v .r{text-align:right}.ep-v small{display:block;font-size:13px;color:var(--mut)}
@@ -952,18 +953,18 @@ dialog[open]{animation:desce .22s var(--ease)}
 </div>
 </section>
 <section class="view" id="v-espera" hidden>
-<div class="card sec"><h2>Dias considerados</h2><div class="mut sm">Só entram dias com registro na aba Acompanhamento. Toque nos dias para somar.</div><div class="tc-dias" id="ep-dias"></div></div>
+<div class="card sec"><div class="tc-dias" id="ep-modo" style="margin:0 0 12px"><button type="button" data-m="m">Espera medida (R300 até AGF/AGM)</button><button type="button" data-m="e">Dias anteriores (estimativa)</button></div><h2>Dias considerados</h2><div class="mut sm" id="ep-exp"></div><div class="tc-dias" id="ep-dias"></div></div>
 <div class="card sec" id="ep-res"><h2>Resumo dos pedidos de descarga</h2><div class="cs-k" id="ep-kpi"></div></div>
 <div class="ep-2">
-  <div class="card"><h2>Clientes com mais espera</h2><div class="mut sm">Horas somadas dos pedidos concluídos. Clique para ver só um cliente.</div><div class="mot-bars" id="ep-cl"></div><button class="more" id="ep-cl-mais" type="button">Ver todos</button></div>
-  <div class="card"><h2>Quanto tempo esperaram</h2><div class="mut sm">Pedidos por faixa de espera. Clique para filtrar.</div><div class="mot-bars" id="ep-fx"></div></div>
+  <div class="card"><h2>Clientes com mais espera</h2><div class="mut sm">Horas somadas. Clique para ver só um cliente.</div><div class="mot-bars" id="ep-cl"></div><button class="more" id="ep-cl-mais" type="button">Ver todos</button></div>
+  <div class="card"><h2>Quanto tempo esperaram</h2><div class="mut sm">Casos por faixa de tempo. Clique para filtrar.</div><div class="mot-bars" id="ep-fx"></div></div>
 </div>
 <div class="card sec">
   <div class="head"><div><h2 id="ep-tit">Pedidos de descarga</h2><div class="mut sm">Da maior espera para a menor.</div></div>
     <input id="ep-busca" type="search" placeholder="Buscar motorista, cliente ou destino" autocomplete="off" aria-label="Buscar pedidos"></div>
   <div class="chip" id="ep-fil" hidden><span></span><div><button type="button" id="ep-fil-x">Mostrar todos</button></div></div>
   <div id="ep-lista"></div><button class="more" id="ep-mais" type="button">Mostrar mais</button>
-  <label class="chk" style="margin-top:12px"><input type="checkbox" id="ep-24"> Desconsiderar esperas acima de 24h, que podem ser saída anotada com atraso</label>
+  <label class="chk" id="ep-24l" style="margin-top:12px"><input type="checkbox" id="ep-24"> Desconsiderar esperas acima de 24h, que podem ser saída anotada com atraso</label>
   <p class="ex-note" id="ep-nota" style="margin-top:14px"></p>
 </div>
 </section>
@@ -1600,14 +1601,17 @@ function casosTodos(){const A=D.acomp;if(!A||!A.linhas||!A.campos||!A.campos.inc
   const un=(k,v)=>v&&UNIF[k]?(UNIF[k].mapa.get(chaveNome(v))||v):v;
   const anoMax=Math.max(...D.rows.map(r=>+r[0].slice(0,4)))+2,cor=v=>{if(typeof v!=='string'||!/^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(v)||+v.slice(0,4)<anoMax)return v;
     return new Date(Date.parse(v.slice(0,10)+'T00:00:00Z')-1462*864e5).toISOString().slice(0,10)+v.slice(10)};
-  A._c=A.linhas.map(x=>{const g=c=>ix[c]==null?null:cor(x[ix[c]]),c={d:g('data'),m:g('mot')};
+  // linhas lidas com o cabeçalho errado (programa do PC antigo): a coluna de ocorrências vira só um número
+  A._tortas=A.linhas.filter(x=>typeof x[ix.oc]==='string'&&/^\d+$/.test(x[ix.oc])||/^\d+:\d\d/.test(String(x[ix.aberto]))).map(x=>x[ix.data]);const tortos=new Set(A._tortas);
+  A._c=A.linhas.filter(x=>!tortos.has(x[ix.data])).map(x=>{const g=c=>ix[c]==null?null:cor(x[ix[c]]),c={d:g('data'),m:g('mot')};
     c.nome=typeof c.m==='number'?D.mot[c.m]:String(c.m);c.grupo=String(g('grupo')||'');if(c.grupo&&norm(c.grupo).endsWith(norm(c.nome)))c.grupo=c.grupo.slice(0,c.grupo.length-c.nome.length).trim();c.rem=g('rem')?String(g('rem')):'';c.carr=g('carr')||'';
     c.cli=un('cli',g('cli')||'');c.dst=un('dst',g('dst')||'');c.ag=pDH(g('agenda'));c.ch=pDH(g('cheg'));c.sa=pDH(g('said'));
-    c.hcliPl=g('hcli');c.dias=g('dias');c.rota=g('rota');c.hped=g('hped');c.qped=g('qped')||0;c.qoc=g('qoc')||0;c.hoc=g('hoc');
+    c.hcliPl=g('hcli');c.dias=g('dias');c.rota=g('rota');c.hped=g('hped');c.r3=g('r300')??(g('x:ESPERA DESCARGA (R300 ATE AGF/AGM)')||null);c.qr3=g('qr300')??(+g('x:QTD R300 ATE AGF/AGM')||null);c.espM=c.r3!=null||c.qr3!=null;if(!c.qr3)c.r3=null;c.qped=g('qped')||0;c.qoc=g('qoc')||0;c.hoc=g('hoc');
     c.ini=pDH(g('ini'));c.fim=pDH(g('fim'));c.inif=g('inif')||'';c.fimf=g('fimf')||'';c.dur=g('dur')??(c.ini&&c.fim?Math.round((c.fim-c.ini)/6e4):null);c.durErr=c.dur!=null&&c.dur<0;if(c.durErr)c.dur=null;
     c.rnTxt=g('rnova')||'';c.rn=null;
     if(c.rnTxt){const m=c.rnTxt.match(/rem\.?\s*(.+?)\s+recebida\s+(\d{1,2}:\d\d)\s+com\s+(\d+)h(\d+)\s+de\s+jornada(?:.*?agenda\s+(\d{1,2}:\d\d)\s*\((\d+)h(\d+)\))?/i);
       c.rn={txt:c.rnTxt,rem:m?m[1]:'',hora:m?m[2]:'',jorAt:m?+m[3]*60+ +m[4]:null,ag:m&&m[5]?m[5]:'',jorAg:m&&m[6]?+m[6]*60+ +m[7]:null,passa:/^s/i.test(g('p924')||'')||/passa de 9h24/i.test(c.rnTxt)};
+      if(c.rn.jorAg!=null&&c.rn.jorAt!=null&&c.rn.jorAg<c.rn.jorAt)c.rn.jorAg=null; // agenda já é do dia seguinte: a conta da planilha não vale
       if(c.rn.hora){const [h,mi]=c.rn.hora.split(':').map(Number);let t=new Date(c.d+'T00:00:00');t.setHours(h,mi);if(c.ini&&t<c.ini)t=new Date(+t+864e5);c.rn.t=t}}
     c.oc=g('oc')||'';c.ab=g('aberto')||'';c.obs=g('obs')||'';c.cats=ocCats(c.oc);
     c.hocT=c.hoc;if(/ocorr/i.test(c.ab))c.hoc=null; // sem fim, o relógio da planilha continua correndo
@@ -1619,20 +1623,22 @@ function casosTodos(){const A=D.acomp;if(!A||!A.linhas||!A.campos||!A.campos.inc
     c.busca=norm([c.nome,c.grupo,c.rem,c.carr,c.cli,c.dst,c.oc,c.ab,c.obs,c.rnTxt].join(' '));return c});
   esperaDescarga(A._c);
   for(const c of A._c){const forte=c.cats.some(t=>!CAT_DESC.test(t)&&!CAT_ESP.test(t)),dia=c.sa?c.tcli:c.ch&&c.fim&&!c.durErr&&c.fim>c.ch?Math.min(c.hcliPl??1e9,Math.round((c.fim-c.ch)/6e4)):0;
-    c.motivo=c.rn?'rnova':forte?'oc':(c.esp||0)>=60||c.cats.some(t=>CAT_DESC.test(t))?'ped':(dia||0)>=240?'cli':(c.atraso||0)>=60?'atr':(c.rota||0)>=240||/em rota/i.test(c.ab)?'rota':c.cats.length?'oc':'ok'}
+    c.motivo=c.rn?'rnova':forte?'oc':(c.espOk||0)>=60||c.cats.some(t=>CAT_DESC.test(t))?'ped':(dia||0)>=240?'cli':(c.atraso||0)>=60?'atr':(c.rota||0)>=240||/em rota/i.test(c.ab)?'rota':c.cats.length?'oc':!c.espM&&(c.esp||0)>=60?'ped':'ok'}
   A._ok=true;return A._c}
-// Espera por descarga: do pedido (ou da chegada, o que vier depois) até a saída do cliente.
+// Espera por descarga: medida na planilha (R300 até AGF/AGM) quando a linha tem essa coluna.
+// Nos dias anteriores a ela só existe estimativa: do pedido (ou da chegada, o que vier depois) até a saída do cliente. As duas não se somam.
 // Pedido sem baixa segue contando na planilha até a hora em que ela foi gerada; essa hora se repete nas linhas do dia e permite achar quando o pedido foi feito.
 function esperaDescarga(cs){const ab=c=>/descarga/i.test(c.ab),pts=new Map();
   for(const c of cs){if(!c.ch)continue;const v=[];if(c.hped&&ab(c))v.push(+c.ch+c.hped*6e4);if(!c.sa&&c.hcliPl)v.push(+c.ch+c.hcliPl*6e4);if(v.length)pts.set(c.d,(pts.get(c.d)||[]).concat(v))}
   const ref=new Map();for(const [d,v] of pts){let m=2;for(const x of v){const n=v.filter(y=>Math.abs(y-x)<=18e4).length;if(n>m){m=n;ref.set(d,x)}}}
-  for(const c of cs){c.ped=c.hped>0||c.qped>0||ab(c);c.esp=null;c.espS='';c.pedT=null;if(!c.ped)continue;
+  for(const c of cs){c.ped=c.hped>0||c.qped>0||c.qr3>0||ab(c);c.esp=c.espOk=c.espE=null;c.espS='';c.pedT=null;if(!c.ped)continue;
     const fim=c.sa||(c.fim&&!c.durErr?c.fim:null);
+    if(c.espM){if(ab(c)&&c.hped&&ref.has(c.d))c.pedT=new Date(Math.round((ref.get(c.d)-c.hped*6e4)/6e4)*6e4);if(c.r3!=null){c.esp=c.r3;c.espS='ok';c.espOk=c.esp}continue}
     if(ab(c)){if(c.hped&&ref.has(c.d))c.pedT=new Date(Math.round((ref.get(c.d)-c.hped*6e4)/6e4)*6e4);
       const ini=c.ch?new Date(Math.max(c.ch,c.pedT||0)):null;
       if(ini&&fim&&fim>=ini){c.esp=Math.min(Math.round((fim-ini)/6e4),c.hped||1e9);c.espS=c.sa?'ok':'dia'}}
     else if(c.hped){if(c.ch&&fim&&fim>=c.ch){const mx=Math.round((fim-c.ch)/6e4);c.esp=Math.min(c.hped,mx);c.espS=c.sa||c.hped<=mx?'ok':'dia'}else if(!c.ch&&c.hped<=1440){c.esp=c.hped;c.espS='ok'}}
-    c.espOk=c.espS==='ok'?c.esp:null}}
+    c.espE=c.espS==='ok'?c.esp:null}}
 
 // remessa nova recebida com a jornada ainda aberta: barra da jornada (já cumprida → até a nova agenda) com o limite de 9h24
 const LIM924=564;
@@ -1648,7 +1654,7 @@ function justTexto(c){const p=[],ref=c.d;
   if(c.ag)p.push(`Agenda ${soData(c.ag)?br(iso(c.ag)):fDH(c.ag,ref)}.`);
   if(c.rota)p.push(`${hm(c.rota)} em rota até o cliente.`);
   if(c.ch)p.push(`Chegou ${fDH(c.ch,ref)}${c.atraso!=null?` (${c.atraso>0?hm(c.atraso)+' depois':hm(-c.atraso)+' antes'} da agenda)`:''}${c.sa?`, saiu ${fDH(c.sa,ref)}: ${hm(c.tcli)} no cliente`:`, ainda no cliente${c.tcli?' ('+hm(c.tcli)+' até a atualização)':''}`}.`);
-  if(c.ped)p.push(`Pedido de descarga${c.pedT?' '+fDH(c.pedT,ref):''}${c.esp!=null?`: ${hm(c.esp)} de espera até ${c.espS==='ok'?'a saída ou a liberação':'o fim do dia, ainda sem saída'}`:', sem horários para calcular a espera'}.`);
+  if(c.espOk!=null)p.push(`Espera por descarga (R300 até AGF/AGM): ${hm(c.espOk)}${c.qr3>1?' em '+c.qr3+' pedidos':''}.`);else if(c.ped)p.push(`Pedido de descarga${c.pedT?' '+fDH(c.pedT,ref):''}${c.espM?', sem AGF/AGM registrado':c.espE!=null?`: ${hm(c.espE)} até a saída do cliente (estimativa)`:''}.`);
   if(c.qoc)p.push(`${c.qoc} ocorrência${(c.qoc||1)>1?'s':''}${c.cats.length?' ('+c.cats.join(', ')+')':''}${c.hoc?`, ${hm(c.hoc)} em ocorrência`:''}.`);
   if(c.ab)p.push(`Em aberto: ${c.ab}.`);if(c.obs)p.push(`Obs.: ${c.obs}.`);
   return p.join(' ')}
@@ -1675,6 +1681,7 @@ function renderCasos(){
   if(!base.length){$('sub').textContent='Justificativas das horas extras';vz.hidden=false;secs.forEach(e=>e.hidden=true);
     vz.innerHTML='<h2>Ainda sem dados de acompanhamento</h2><p class="mut">Esta aba usa a aba "Acompanhamento" da planilha "Controle de jornada". Os dados chegam na próxima vez que o programa do PC enviar a planilha (com o sincronizar.py atualizado).</p>';return}
   vz.hidden=true;secs.forEach(e=>e.hidden=false);
+  if(D.acomp._tortas&&D.acomp._tortas.length){vz.hidden=false;vz.innerHTML=`<h2>O programa do PC precisa ser atualizado</h2><p class="mut">A aba Acompanhamento ganhou colunas novas no meio e o programa antigo não consegue separá-las. Por isso ${[...new Set(D.acomp._tortas)].sort().map(br).join(', ')} ficam de fora até a atualização (zip "EF-Dashboard-atualizacao-descarga").</p>`}
   { const NEC={ini:'Início do dia',fim:'Fim do dia',dur:'Duração do dia',rnova:'Remessa nova com jornada aberta',p924:'Passa de 9h24'},falta=Object.keys(NEC).filter(k=>!D.acomp.campos.includes(k));
     if(falta.length){vz.hidden=false;vz.innerHTML=`<h2>O programa do PC está desatualizado</h2><p class="mut">A planilha chegou sem as colunas: <b>${falta.map(k=>NEC[k]).join(', ')}</b>. No PC da empresa, troque o <b>sincronizar.py</b> em C:\\EF-Dashboard pelo da última atualização (zip "EF-Dashboard-atualizacao-remessa-nova"), rode 4-desligar, 3-ligar e 2-testar-envio. Enviada pelo PC em ${esc(D.gerado||'')}.</p>`} }
   const dias=folhaRange(F.folha).map(iso),porDia=new Map();for(const c of base)if(dias.includes(c.d))porDia.set(c.d,(porDia.get(c.d)||0)+1);
@@ -1696,7 +1703,7 @@ function renderCasos(){
   $('cs-tit').textContent=csDias.length===1?'Resumo de '+br(csDias[0]):csDias.length?'Resumo de '+csDias.length+' dias':'Resumo';
   $('cs-sub').textContent=`${cs.length} casos acompanhados, ${comEx} com hora extra lançada`+(csDias.length>1?' · '+csDias.map(br).join(', '):'')+foraTxt(semMotivo(c=>csDias.includes(c.d)&&csFiltro(c)));
   const semHs=csDias.filter(d=>!D.rows.some(r=>r[0]===d));
-  $('cs-kpi').innerHTML=[['Hora extra',hm(ex),semHs.length?'sem lançamento em '+semHs.map(br).join(', '):'da aba Hs. Lotação'],['Tempo no cliente',hm(S('tcliOk')),cs.filter(c=>c.tcliOk!=null).length+' com saída registrada'],['Espera por descarga',hm(S('espOk')),cs.filter(c=>c.espOk!=null).length+' pedidos concluídos'],['Em ocorrência',hm(S('hoc')),cs.filter(c=>c.hoc).length+' encerradas'],
+  $('cs-kpi').innerHTML=[['Hora extra',hm(ex),semHs.length?'sem lançamento em '+semHs.map(br).join(', '):'da aba Hs. Lotação'],['Tempo no cliente',hm(S('tcliOk')),cs.filter(c=>c.tcliOk!=null).length+' com saída registrada'],['Espera por descarga',hm(S('espOk')),cs.some(c=>c.espM)?cs.filter(c=>c.espOk!=null).length+' casos, do R300 ao AGF/AGM':'medida a partir de 22/12'],['Em ocorrência',hm(S('hoc')),cs.filter(c=>c.hoc).length+' encerradas'],
     ['Em rota até o cliente',hm(S('rota')),cs.filter(c=>c.rota).length+' casos'],['Ocorrências',S('qoc'),cs.filter(c=>c.qoc).length+' motoristas'],['Jornada média',(()=>{const v=cs.filter(c=>c.dur);return v.length?hm(v.reduce((a,c)=>a+c.dur,0)/v.length):'—'})(),cs.filter(c=>c.dur>=720).length+' com 12h ou mais'],['Ainda em aberto',cs.filter(c=>c.ab).length,'no cliente, em rota…']].map(([a,b,c])=>`<div><span>${a}</span><b class="num">${b}</b><small>${c}</small></div>`).join('');
   const rns=todos.filter(c=>c.rn).sort((a,b)=>a.d.localeCompare(b.d)||(b.rn.jorAg||0)-(a.rn.jorAg||0)),rnEl=$('cs-rn');rnEl.hidden=!rns.length;
   if(rns.length)rnEl.innerHTML=`<h2>Remessa nova com jornada aberta: ${rns.length} caso${rns.length>1?'s':''}${rns.filter(c=>c.rn.passa).length?`, ${rns.filter(c=>c.rn.passa).length} passa${rns.filter(c=>c.rn.passa).length>1?'m':''} de 9h24`:''}</h2><div class="mut sm">O motorista recebeu outra remessa antes de encerrar a jornada, que se estende até a nova agenda. Clique para ver o caso.</div>
@@ -1707,7 +1714,7 @@ function renderCasos(){
   const oc=new Map();for(const c of cs)if(csPassa(c,'cat'))for(const t of c.cats){const o=oc.get(t)||{n:0,m:[]};o.n++;o.m.push(c.nome);oc.set(t,o)}
   $('cs-oc').innerHTML=[...oc.entries()].sort((a,b)=>b[1].n-a[1].n).map(([t,o])=>`<div class="${csCat===t?'on':''}" data-c="${esc(t)}" tabindex="0" title="${esc(o.m.join(', '))}"><span>${esc(t)}</span><b class="num">${o.n}</b></div>`).join('')||'<div class="mut" style="border:0;cursor:default">Nenhuma ocorrência nos dias escolhidos.</div>';
   const q=norm($('cs-busca').value.trim());let ls=cs.filter(c=>csPassa(c)&&(!q||c.busca.includes(q)));renderCsCli(cs);
-  const o=$('cs-ord').value,key={ex:c=>c.ex[0],dur:c=>c.dur||0,cli:c=>c.tcli||0,ped:c=>c.esp||0,oc:c=>(c.qoc||0)*1e5+(c.hoc||0)}[o];
+  const o=$('cs-ord').value,key={ex:c=>c.ex[0],dur:c=>c.dur||0,cli:c=>c.tcli||0,ped:c=>c.espOk||0,oc:c=>(c.qoc||0)*1e5+(c.hoc||0)}[o];
   ls.sort(o==='nome'?(a,b)=>a.nome.localeCompare(b.nome,'pt-BR'):(a,b)=>key(b)-key(a)||b.ex[0]-a.ex[0]);
   const al=alertaMap();
   $('cs-lista').innerHTML=ls.slice(0,csLim).map(c=>{const M=MOT[c.motivo],a=typeof c.m==='number'?al.get(c.m):null,ref=c.d;
@@ -1731,7 +1738,7 @@ function renderCasos(){
       <div class="cs-l"><div class="cs-op"><b>${esc(c.cli||'Cliente não informado')}</b>${c.dst?' → '+esc(c.dst):''}<div class="mut sm">${esc([c.rem&&'Remessa '+c.rem,c.carr&&'Carregamento '+c.carr].filter(Boolean).join(' · '))}</div></div>
       ${c.rn?rnBox(c):''}
       ${tl}
-      <div class="cs-g">${cel('Jornada do dia',c.dur!=null?hm(c.dur):c.durErr?'conferir':'—',c.ini||c.fim?`${c.ini?fDH(c.ini,ref):'?'} – ${c.fim?fDH(c.fim,ref):'em andamento'}`:'',c.dur>=720||c.durErr?'ruim':'')}${cel('Agenda',c.ag?(soData(c.ag)?br(iso(c.ag)):fDH(c.ag,ref)):'—')}${cel('Chegada',c.ch?fDH(c.ch,ref):'—',c.atraso!=null?(c.atraso>0?hm(c.atraso)+' após a agenda':hm(-c.atraso)+' antes'):'',c.atraso>0?'ruim':'bom')}${cel('No cliente',c.tcli!=null?hm(c.tcli):'—',c.sa?'saiu '+fDH(c.sa,ref):c.ch?'sem saída registrada':'',c.noCli?'ruim':'')}${cel('Em rota',c.rota!=null?hm(c.rota):'—','até o cliente')}${cel('Espera por descarga',c.esp!=null?hm(c.esp):'—',c.pedT?'pediu '+fDH(c.pedT,ref):c.espS==='dia'?'até o fim do dia':'',c.esp>=60?'ruim':'')}${cel('Ocorrências',c.qoc||'—',c.hoc?hm(c.hoc)+' em ocorrência':'',c.qoc?'ruim':'')}</div>
+      <div class="cs-g">${cel('Jornada do dia',c.dur!=null?hm(c.dur):c.durErr?'conferir':'—',c.ini||c.fim?`${c.ini?fDH(c.ini,ref):'?'} – ${c.fim?fDH(c.fim,ref):'em andamento'}`:'',c.dur>=720||c.durErr?'ruim':'')}${cel('Agenda',c.ag?(soData(c.ag)?br(iso(c.ag)):fDH(c.ag,ref)):'—')}${cel('Chegada',c.ch?fDH(c.ch,ref):'—',c.atraso!=null?(c.atraso>0?hm(c.atraso)+' após a agenda':hm(-c.atraso)+' antes'):'',c.atraso>0?'ruim':'bom')}${cel('No cliente',c.tcli!=null?hm(c.tcli):'—',c.sa?'saiu '+fDH(c.sa,ref):c.ch?'sem saída registrada':'',c.noCli?'ruim':'')}${cel('Em rota',c.rota!=null?hm(c.rota):'—','até o cliente')}${cel('Espera por descarga',c.espOk!=null?hm(c.espOk):c.espE!=null?hm(c.espE):c.ped&&c.espM?'sem retorno':'—',c.espOk!=null?'do R300 até AGF/AGM'+(c.qr3>1?', '+c.qr3+' vezes':''):c.espE!=null?'estimativa, até a saída':'',c.espOk>=60?'ruim':'')}${cel('Ocorrências',c.qoc||'—',c.hoc?hm(c.hoc)+' em ocorrência':'',c.qoc?'ruim':'')}</div>
       </div><div class="cs-r"><div class="just"><b>Justificativa:</b> ${esc(justTexto(c))}</div>
       ${c.oc?`<div class="ocs">${c.cats.map(t=>`<span class="cat">${esc(t)}</span>`).join('')}${longo?`<details><summary>Ver texto das ocorrências</summary><p>${esc(c.oc)}</p></details>`:`<p>${esc(c.oc)}</p>`}</div>`:''}
       </div></article>`}).join('')||'<div class="mut">Nenhum caso para esses dias e filtros.</div>';
@@ -1841,7 +1848,7 @@ function renderExec(){
   if(em.length||ds.length)ins.push(`${em.length?`Embarcador com mais horas: <b>${esc(em[0].nm)}</b> (${pctS(em[0].t[0],t[0])})`:''}${em.length&&ds.length?'. ':''}${ds.length?`Destino com mais horas: <b>${esc(ds[0].nm)}</b> (${pctS(ds[0].t[0],t[0])})`:''}.`);
   {const rr=casF.filter(c=>c.rn);if(rr.length)ins.push(`<b style="color:#9e1f63">${rr.length} remessa${rr.length>1?'s':''} nova${rr.length>1?'s':''} com jornada aberta</b> nesta folha${rr.filter(c=>c.rn.passa).length?` (${rr.filter(c=>c.rn.passa).length} passaram de 9h24)`:''}: ${rr.slice(0,4).map(c=>`${esc(c.nome)} (${br(c.d)}${c.rn.jorAg!=null?', jornada até '+hm(c.rn.jorAg):''}${c.rn.passa?', passou de 9h24':''})`).join('; ')}.`)}
   {const {ls}=exCasosCli(casF),t=ls.slice(0,3);if(ls.length>1)ins.push(`Clientes com mais casos${exMot?' de '+MOT[exMot].n.toLowerCase():' no acompanhamento'}: ${t.map(a=>`<b>${esc(a.n)}</b> (${a.q})`).join(', ')}.`)}
-  {const e=epResumo(pedF);if(e.ok.length)ins.push(`<b>Espera por descarga:</b> ${e.ok.length} pedidos concluídos somaram <b>${hm(e.tot)}</b>, com espera típica de ${hm(e.med)}; ${e.h1} passaram de 1 hora.${e.cli[0]?` Cliente com mais espera: <b>${esc(e.cli[0].n)}</b> (${hm(e.cli[0].t)}).`:''}`)}
+  {const e=epResumo(pedF.filter(c=>c.espM));if(e.ok.length)ins.push(`<b>Espera por descarga</b> (do R300 até AGF/AGM): ${e.q} pedidos respondidos somaram <b>${hm(e.tot)}</b>, com espera típica de ${hm(e.med)}; em ${e.h1} caso${e.h1===1?'':'s'} passou de 1 hora.${e.cli[0]?` Cliente com mais espera: <b>${esc(e.cli[0].n)}</b> (${hm(e.cli[0].t)}).`:''}`)}
   if(mo.size){const mm=[...mo.entries()].filter(([k])=>k!=='ok').sort((a,b)=>b[1].ex-a[1].ex||b[1].n-a[1].n)[0];if(mm)ins.push(`Nos dias com acompanhamento, o principal motivo registrado foi <b>${MOT[mm[0]].n.toLowerCase()}</b> (${mm[1].n} casos, ${hm(mm[1].ex)} de extra).`)}
   { const opts=Object.keys(MOT).filter(k=>mo.has(k));$('ex-mot').innerHTML='<option value="">Todos os motivos</option>'+opts.map(k=>`<option value="${k}"${k===exMot?' selected':''}>${esc(MOT[k].n)} (${mo.get(k).n})</option>`).join('');$('ex-mot').disabled=!opts.length;$('ex-mot').title=opts.length?'':'Sem registros na aba Acompanhamento nesta folha' }
   const dur=`${br(dias[0])}/${dias[0].slice(0,4)} a ${br(dias.at(-1))}/${dias.at(-1).slice(0,4)}`;
@@ -1911,7 +1918,7 @@ function renderTempo(){
   const card=(k,t,a,sub)=>`<button type="button" data-c="${k}" aria-pressed="${tcSort.c===k}"><span>${t}</span>${a?`<b class="num">${tcFmt(k,a[k])}</b><strong>${esc(a.n)}</strong><small>${sub(a)}</small>`:'<strong>Sem registro</strong>'}</button>`;
   const vis=a=>a.q+' visita'+(a.q>1?'s':'')+' com saída registrada';
   $('tc-top').hidden=!ls.length;
-  $('tc-top').innerHTML=card('t','Mais tempo no cliente',top('t'),vis)+card('med','Visita mais demorada, em média',top('med',a=>a.q>=3)||top('med'),vis)+card('oc','Mais ocorrências',top('oc'),a=>'em '+a.v+' visita'+(a.v>1?'s':'')+(a.hoc?', '+hm(a.hoc)+' em ocorrência':''))+card('esp','Mais espera por descarga',top('esp'),a=>'do pedido até a saída');
+  $('tc-top').innerHTML=card('t','Mais tempo no cliente',top('t'),vis)+card('med','Visita mais demorada, em média',top('med',a=>a.q>=3)||top('med'),vis)+card('oc','Mais ocorrências',top('oc'),a=>'em '+a.v+' visita'+(a.v>1?'s':'')+(a.hoc?', '+hm(a.hoc)+' em ocorrência':''))+card('esp','Mais espera por descarga',top('esp'),a=>'do R300 até AGF/AGM');
   const q=norm($('tc-busca').value.trim()),k=tcSort.c==='n'?'t':tcSort.c,ord=tcOrd(ls.filter(a=>!q||norm(a.n).includes(q))),mx=Math.max(1,...ord.map(a=>a[k]||0));
   $('tc-tit').textContent=tcSort.c==='n'?'Clientes de A a Z':'Clientes por '+TCM[k].n.toLowerCase();
   const cols=['t','med','mx','esp','oc','hoc','ex','v','ab'],ar=c=>tcSort.c===c?(tcSort.d<0?' ▾':' ▴'):'';
@@ -1920,8 +1927,8 @@ function renderTempo(){
       return `<tr class="cl${ab?' opn':''}" data-n="${esc(a.n)}" tabindex="0" aria-expanded="${ab}"><td class="pos num">${i+1}</td><td class="mn">${esc(a.n)}<small>${tcMot(a)}</small></td><td class="cbar"><span class="bar"><i style="width:${(a[k]||0)/mx*100}%"></i></span></td>${cols.map(c=>`<td class="r num${k===c?' on':''}" data-l="${TCM[c].n}">${a[c]?tcFmt(c,a[c]):'—'}</td>`).join('')}</tr>`+
       (ab?`<tr class="dd"><td colspan="${cols.length+3}"><div class="tc-m">${Object.keys(MOT).filter(k=>a.mo[k]).map(k=>`<span><span class="motivo" style="--cor:${MOT[k].c}">${MOT[k].n}</span> ${a.mo[k]}</span>`).join('')}<button type="button" data-casos="${esc(a.n)}">Ver em Casos do dia</button></div><div class="tc-v h"><span>Motorista</span><span>Dia</span><span>Chegou</span><span>Saiu</span><span class="r">No cliente</span><span>Ocorrências e situação</span></div>${vs.map(c=>`<div class="tc-v"><span class="n-s">${esc(c.nome)}</span><span data-l="Dia">${br(c.d)}</span><span data-l="Chegou">${fDH(c.ch,c.d)}</span><span data-l="Saiu">${c.sa?fDH(c.sa,c.d):c.ch?'sem saída':'—'}</span><span class="r num" data-l="No cliente">${c.ch&&c.sa?hm(c.tcli):'—'}</span><span>${esc([c.cats.join(', '),c.ab&&'em aberto: '+c.ab].filter(Boolean).join('. '))||'<span class="mut">sem ocorrência</span>'}</span></div>`).join('')}</td></tr>`:'')}).join('')+(ord.length?'':`<tr><td colspan="${cols.length+3}" class="mut">Nenhum cliente encontrado.</td></tr>`)+'</tbody>';
   $('tc-mais').style.display=ord.length>tcLim?'':'none';$('tc-mais').textContent=`Ver todos (${ord.length})`;
-  const n24=cs.filter(c=>c.cli&&c.ch&&c.sa&&c.tcli>1440).length,nab=cs.filter(c=>c.noCli).length,nesp=cs.filter(c=>c.ped&&c.espOk==null).length;
-  $('tc-nota').textContent=`As horas somam só o que já terminou. Ficam fora da soma ${nab} visita${nab===1?'':'s'} sem saída registrada e ${nesp} pedido${nesp===1?'':'s'} de descarga sem horário de término.${n24?` ${n24} visita${n24>1?'s':''} passa${n24>1?'m':''} de 24h e ${$('tc-24').checked?'não entra'+(n24>1?'m':''):'entra'+(n24>1?'m':'')} na soma.`:''}${sem?` ${sem} registro${sem>1?'s':''} sem cliente informado não entra${sem>1?'m':''} na lista.`:''} Hora extra é a do motorista naquele dia, mesmo que ele tenha passado em mais de um lugar.${F.emb!==''?' O filtro de embarcador não se aplica a esta página.':''}`}
+  const n24=cs.filter(c=>c.cli&&c.ch&&c.sa&&c.tcli>1440).length,nab=cs.filter(c=>c.noCli).length,espD=cs.filter(c=>c.espM).map(c=>c.d).sort()[0];
+  $('tc-nota').textContent=`As horas somam só o que já terminou. ${nab===1?'Fica':'Ficam'} fora da soma ${nab} visita${nab===1?'':'s'} sem saída registrada. ${espD?`Espera por descarga vai do R300 até AGF/AGM e existe a partir de ${br(espD)}.`:'A espera por descarga (R300 até AGF/AGM) ainda não era registrada nestes dias.'}${n24?` ${n24} visita${n24>1?'s':''} passa${n24>1?'m':''} de 24h e ${$('tc-24').checked?'não entra'+(n24>1?'m':''):'entra'+(n24>1?'m':'')} na soma.`:''}${sem?` ${sem} registro${sem>1?'s':''} sem cliente informado não entra${sem>1?'m':''} na lista.`:''} Hora extra é a do motorista naquele dia, mesmo que ele tenha passado em mais de um lugar.${F.emb!==''?' O filtro de embarcador não se aplica a esta página.':''}`}
 $('tc-dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.d;tcDias=!d?[]:tcDias.includes(d)?tcDias.filter(x=>x!==d):[...tcDias,d].sort();tcLim=15;renderTempo()};
 $('tc-top').onclick=e=>{const b=e.target.closest('button');if(b){tcSort={c:b.dataset.c,d:-1};renderTempo()}};
 $('t-tc').onclick=e=>{const bc=e.target.closest('[data-casos]');if(bc){csFolha=F.folha;csDias=tcDias.length?tcDias.slice():csDiasF();csMot='';csCat='';csCli=bc.dataset.casos;csLim=12;$('cs-busca').value='';for(const i of ['cs-soex','cs-ab','cs-rnf'])$(i).checked=false;$('cs-gp').value='';location.hash='casos';return}
@@ -1930,45 +1937,53 @@ $('t-tc').onclick=e=>{const bc=e.target.closest('[data-casos]');if(bc){csFolha=F
 $('t-tc').onkeydown=e=>{if(e.key==='Enter'){const r=e.target.closest('tr.cl');if(r)r.click()}};
 $('tc-busca').oninput=()=>{tcLim=15;renderTempo()};$('tc-mais').onclick=()=>{tcLim=9999;renderTempo()};$('tc-24').onchange=()=>renderTempo();
 // ---------- espera por descarga ----------
-let epDias=[],epFolha='',epCli='',epFx='',epLim=20,epClLim=8;
-const EPF=[['a','Até 1 hora',0,60],['b','De 1 a 3 horas',60,180],['c','De 3 a 6 horas',180,360],['d','De 6 a 12 horas',360,720],['e','Mais de 12 horas',720,1e9]];
-const epFaixa=c=>c.esp==null?'':EPF.find(f=>c.esp>=f[2]&&c.esp<f[3])[0];
-function epResumo(cs){const ok=cs.filter(c=>c.espOk!=null),v=ok.map(c=>c.espOk).sort((a,b)=>a-b),n=v.length,m=new Map();
-  for(const c of ok){if(!c.cli)continue;let a=m.get(c.cli);if(!a)m.set(c.cli,a={n:c.cli,q:0,t:0,mx:0,h1:0,ex:0});a.q++;a.t+=c.espOk;a.mx=Math.max(a.mx,c.espOk);if(c.espOk>=60)a.h1++;a.ex+=c.ex[0]}
-  return {ok,tot:v.reduce((a,b)=>a+b,0),med:n?Math.round(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):0,mx:v[n-1]||0,h1:v.filter(x=>x>=60).length,dia:cs.filter(c=>c.espS==='dia'),sem:cs.filter(c=>c.esp==null),cli:[...m.values()].sort((a,b)=>b.t-a.t||b.q-a.q)}}
-const epPeds=()=>{const sd=new Set(epDias);return tempoBase().filter(c=>c.ped&&(!epDias.length||sd.has(c.d))&&!($('ep-24').checked&&c.esp>1440))};
+let epModo='m',epDias=[],epFolha='',epCli='',epFx='',epLim=20,epClLim=8;
+const EPFX={m:[['a','Até 15 minutos',0,15],['b','De 15 a 30 minutos',15,30],['c','De 30 minutos a 1 hora',30,60],['d','De 1 a 3 horas',60,180],['e','Mais de 3 horas',180,1e9]],
+  e:[['a','Até 1 hora',0,60],['b','De 1 a 3 horas',60,180],['c','De 3 a 6 horas',180,360],['d','De 6 a 12 horas',360,720],['e','Mais de 12 horas',720,1e9]]},EPF=()=>EPFX[epModo];
+const epFaixa=c=>c.esp==null?'':EPF().find(f=>c.esp>=f[2]&&c.esp<f[3])[0];
+function epResumo(cs,k='espOk'){const ok=cs.filter(c=>c[k]!=null),v=ok.map(c=>c[k]).sort((a,b)=>a-b),n=v.length,m=new Map(),q=c=>k==='espOk'?c.qr3||1:Math.max(1,c.qped);
+  for(const c of ok){if(!c.cli)continue;let a=m.get(c.cli);if(!a)m.set(c.cli,a={n:c.cli,q:0,t:0,mx:0,h1:0,ex:0});a.q+=q(c);a.t+=c[k];a.mx=Math.max(a.mx,c[k]);if(c[k]>=60)a.h1++;a.ex+=c.ex[0]}
+  return {ok,q:ok.reduce((a,c)=>a+q(c),0),tot:v.reduce((a,b)=>a+b,0),med:n?Math.round(n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2):0,mx:v[n-1]||0,h1:v.filter(x=>x>=60).length,sem:cs.filter(c=>c[k]==null),semCli:ok.filter(c=>!c.cli).length,cli:[...m.values()].sort((a,b)=>b.t-a.t||b.q-a.q)}}
+const epTodos=()=>tempoBase().filter(c=>c.ped&&c.espM===(epModo==='m')),epK=()=>epModo==='m'?'espOk':'espE';
+const epPeds=()=>{const sd=new Set(epDias);return epTodos().filter(c=>(!epDias.length||sd.has(c.d))&&!($('ep-24').checked&&c.esp>1440))};
 const epLs=()=>{const q=norm($('ep-busca').value.trim());return epPeds().filter(c=>(!epCli||c.cli===epCli)&&(!epFx||epFaixa(c)===epFx)&&(!q||c.busca.includes(q))).sort((a,b)=>(b.esp??-1)-(a.esp??-1)||a.nome.localeCompare(b.nome,'pt-BR'))};
 function renderEspera(){
-  if(epFolha!==F.folha){epFolha=F.folha;epDias=[];epCli='';epFx='';epLim=20;epClLim=8}
-  const pd=new Map();for(const c of tempoBase())if(c.ped)pd.set(c.d,(pd.get(c.d)||0)+1);const dias=[...pd.keys()].sort();epDias=epDias.filter(d=>pd.has(d));
+  const base=tempoBase().filter(c=>c.ped),tm=base.some(c=>c.espM),te=base.some(c=>!c.espM);
+  if(epFolha!==F.folha){epFolha=F.folha;epDias=[];epCli='';epFx='';epLim=20;epClLim=8;epModo=tm||!te?'m':'e'}
+  if(epModo==='m'&&!tm&&te)epModo='e';if(epModo==='e'&&!te)epModo='m';const M=epModo==='m';
+  $('ep-modo').hidden=!(tm&&te);for(const b of $('ep-modo').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.m===epModo);
+  const pd=new Map();for(const c of epTodos())pd.set(c.d,(pd.get(c.d)||0)+1);const dias=[...pd.keys()].sort();epDias=epDias.filter(d=>pd.has(d));
   $('titulo').textContent='Espera por descarga';$('sub').textContent='Folha '+D.folhas[F.folha]+(epDias.length?', '+epDias.map(br).join(', '):dias.length?', '+dias.length+' dia'+(dias.length>1?'s':'')+' com pedidos':'');
-  $('ep-dias').innerHTML=dias.length?`<button type="button" data-d="" aria-pressed="${!epDias.length}">Todos os dias</button>`+dias.map(d=>`<button type="button" data-d="${d}" aria-pressed="${epDias.includes(d)}">${br(d)} ${semana(d)}, ${pd.get(d)} pedido${pd.get(d)>1?'s':''}</button>`).join(''):'<span class="mut">Nenhum pedido de descarga no Acompanhamento para esta folha e estes filtros.</span>';
-  const cs=epPeds(),R=epResumo(cs),pl=(n,a,b)=>n===1?a:b;if(epCli&&!cs.some(c=>c.cli===epCli))epCli='';
-  $('ep-res').hidden=!cs.length;
-  $('ep-kpi').innerHTML=[['Pedidos de descarga',cs.length,R.ok.length+' com espera concluída'],['Espera somada',hm(R.tot),'só os concluídos'],['Espera típica',R.ok.length?hm(R.med):'—','metade esperou mais que isso'],['Maior espera',R.ok.length?hm(R.mx):'—',(()=>{const c=R.ok.find(c=>c.espOk===R.mx);return c?esc(c.cli||c.nome):''})()],['Passaram de 1 hora',R.h1,R.ok.length?pctS(R.h1,R.ok.length)+' dos concluídos':''],['Ainda sem saída',R.dia.length,'contados até o fim do dia']].map(([a,b,c])=>`<div><span>${a}</span><b class="num">${b}</b><small>${c}</small></div>`).join('');
+  $('ep-exp').textContent=M?'Tempo do pedido do motorista (R300) até a resposta (AGF ou AGM), como está na planilha.':'Dias em que a planilha ainda não media a resposta. É uma estimativa: do pedido até a saída do cliente, incluindo a própria descarga.';
+  $('ep-dias').innerHTML=dias.length?`<button type="button" data-d="" aria-pressed="${!epDias.length}">Todos os dias</button>`+dias.map(d=>`<button type="button" data-d="${d}" aria-pressed="${epDias.includes(d)}">${br(d)} ${semana(d)}, ${pd.get(d)} caso${pd.get(d)>1?'s':''}</button>`).join(''):'<span class="mut">Nenhum pedido de descarga no Acompanhamento para esta folha e estes filtros.</span>';
+  const cs=epPeds(),R=epResumo(cs,epK()),pl=(n,a,b)=>n===1?a:b;if(epCli&&!cs.some(c=>c.cli===epCli))epCli='';
+  $('ep-res').hidden=!cs.length;const mxC=R.ok.find(c=>c[epK()]===R.mx),mxN=mxC?esc(mxC.cli||mxC.nome):'';
+  $('ep-kpi').innerHTML=(M?[['Pedidos respondidos',R.q,'R300 com AGF/AGM, em '+R.ok.length+' casos'],['Espera somada',hm(R.tot),'só os respondidos'],['Espera típica por caso',R.ok.length?hm(R.med):'—','metade esperou mais que isso'],['Maior espera',R.ok.length?hm(R.mx):'—',mxN],['Passaram de 1 hora',R.h1,R.ok.length?pctS(R.h1,R.ok.length)+' dos casos':''],['Sem resposta registrada',R.sem.length,'pedido sem AGF/AGM']]
+    :[['Pedidos de descarga',cs.length,R.ok.length+' com saída registrada'],['Tempo somado',hm(R.tot),'até a saída'],['Tempo típico',R.ok.length?hm(R.med):'—','metade levou mais que isso'],['Maior tempo',R.ok.length?hm(R.mx):'—',mxN],['Passaram de 1 hora',R.h1,R.ok.length?pctS(R.h1,R.ok.length)+' dos concluídos':''],['Sem saída ou horários',R.sem.length,'fora da soma']]).map(([a,b,c])=>`<div><span>${a}</span><b class="num">${b}</b><small>${c}</small></div>`).join('');
   const cl=R.cli.slice(0,epClLim),mx=Math.max(1,...cl.map(a=>a.t));
-  $('ep-cl').innerHTML=cl.map(a=>`<div class="mb${epCli===a.n?' on':''}" data-n="${esc(a.n)}" tabindex="0"><span>${esc(a.n)}</span><span class="t"><i style="width:${a.t/mx*100}%;background:${MOT.ped.c}"></i></span><span class="num"><b>${hm(a.t)}</b>, ${a.q} pedido${a.q>1?'s':''}</span></div>`).join('')||'<div class="mut">Nenhum pedido concluído nos dias escolhidos.</div>';
+  $('ep-cl').innerHTML=cl.map(a=>`<div class="mb${epCli===a.n?' on':''}" data-n="${esc(a.n)}" tabindex="0"><span>${esc(a.n)}</span><span class="t"><i style="width:${a.t/mx*100}%;background:${MOT.ped.c}"></i></span><span class="num"><b>${hm(a.t)}</b>, ${a.q} pedido${a.q>1?'s':''}</span></div>`).join('')||'<div class="mut">Nenhum pedido com tempo e cliente nos dias escolhidos.</div>';
   $('ep-cl-mais').style.display=R.cli.length>epClLim?'':'none';$('ep-cl-mais').textContent=`Ver todos os clientes (${R.cli.length})`;
-  const fx=EPF.map(f=>[f,cs.filter(c=>epFaixa(c)===f[0]).length]),mf=Math.max(1,...fx.map(x=>x[1]));
-  $('ep-fx').innerHTML=fx.map(([f,n])=>`<div class="mb${epFx===f[0]?' on':''}" data-f="${f[0]}" tabindex="0"><span>${f[1]}</span><span class="t"><i style="width:${n/mf*100}%;background:${MOT.ped.c}"></i></span><span class="num"><b>${n}</b> pedido${n===1?'':'s'}</span></div>`).join('');
-  const ls=epLs(),f=[epCli,epFx&&EPF.find(x=>x[0]===epFx)[1]].filter(Boolean);$('ep-fil').hidden=!f.length;$('ep-fil').firstElementChild.innerHTML='Mostrando só: <b>'+f.map(esc).join(', ')+'</b>';
-  $('ep-tit').textContent=`Pedidos de descarga (${ls.length})`;
-  $('ep-lista').innerHTML=ls.length?`<div class="ep-v h"><span>Motorista</span><span>Dia</span><span>Cliente</span><span>Chegou</span><span>Pediu</span><span>Saiu</span><span class="r">Espera</span><span class="r">Hora extra</span></div>`+ls.slice(0,epLim).map(c=>`<div class="ep-v"><span class="n-s">${esc(c.nome)}</span><span>${br(c.d)}</span><span>${esc(c.cli||'Cliente não informado')}${c.dst?`<small>${esc(c.dst)}</small>`:''}</span><span data-l="Chegou">${fDH(c.ch,c.d)}</span><span data-l="Pediu">${c.pedT?fDH(c.pedT,c.d):'<span class="mut">sem hora</span>'}</span><span data-l="Saiu">${c.sa?fDH(c.sa,c.d):c.ch?'sem saída':'—'}</span><span class="r num es${c.esp>=60?' al2':''}" data-l="Espera"><b>${c.esp!=null?hm(c.esp):'—'}</b>${c.espS==='dia'?'<small>até o fim do dia</small>':c.esp==null?`<small>${c.sa&&c.pedT&&c.pedT>c.sa?'pediu depois de sair':'faltam horários'}</small>`:''}</span><span class="r num" data-l="Hora extra">${c.ex[0]?hm(c.ex[0]):'—'}</span></div>`).join(''):'<div class="mut" style="margin-top:12px">Nenhum pedido para estes filtros.</div>';
+  const fx=EPF().map(f=>[f,cs.filter(c=>epFaixa(c)===f[0]).length]),mf=Math.max(1,...fx.map(x=>x[1]));
+  $('ep-fx').innerHTML=fx.map(([f,n])=>`<div class="mb${epFx===f[0]?' on':''}" data-f="${f[0]}" tabindex="0"><span>${f[1]}</span><span class="t"><i style="width:${n/mf*100}%;background:${MOT.ped.c}"></i></span><span class="num"><b>${n}</b> caso${n===1?'':'s'}</span></div>`).join('');
+  const ls=epLs(),f=[epCli,epFx&&EPF().find(x=>x[0]===epFx)[1]].filter(Boolean);$('ep-fil').hidden=!f.length;$('ep-fil').firstElementChild.innerHTML='Mostrando só: <b>'+f.map(esc).join(', ')+'</b>';
+  $('ep-tit').textContent=`Casos (${ls.length})`;
+  $('ep-lista').innerHTML=ls.length?`<div class="ep-v h"><span>Motorista</span><span>Dia</span><span>Cliente</span><span>Chegou</span><span>${M?'Pedidos':'Pediu'}</span><span>Saiu</span><span class="r">${M?'Espera':'Até a saída'}</span><span class="r">Hora extra</span></div>`+ls.slice(0,epLim).map(c=>`<div class="ep-v"><span class="n-s">${esc(c.nome)}</span><span>${br(c.d)}</span><span>${esc(c.cli||'Cliente não informado')}${c.dst?`<small>${esc(c.dst)}</small>`:''}</span><span data-l="Chegou">${fDH(c.ch,c.d)}</span><span data-l="${M?'Pedidos':'Pediu'}">${M?c.qr3||c.qped||1:c.pedT?fDH(c.pedT,c.d):'<span class="mut">sem hora</span>'}</span><span data-l="Saiu">${c.sa?fDH(c.sa,c.d):c.ch?'sem saída':'—'}</span><span class="r num es${M&&c.esp>=60?' al2':''}" data-l="${M?'Espera':'Até a saída'}"><b>${c.esp!=null?hm(c.esp):'—'}</b>${M&&c.esp==null?'<small>sem AGF/AGM</small>':c.espS==='dia'?'<small>até o fim do dia</small>':c.esp==null?`<small>${c.sa&&c.pedT&&c.pedT>c.sa?'pediu depois de sair':'faltam horários'}</small>`:''}</span><span class="r num" data-l="Hora extra">${c.ex[0]?hm(c.ex[0]):'—'}</span></div>`).join(''):'<div class="mut" style="margin-top:12px">Nenhum caso para estes filtros.</div>';
   $('ep-mais').style.display=ls.length>epLim?'':'none';$('ep-mais').textContent=`Mostrar mais (${ls.length-epLim} restantes)`;
-  const n24=R.ok.filter(c=>c.espOk>1440).length;
-  $('ep-nota').textContent=`A espera vai do pedido, ou da chegada quando o pedido foi feito antes de chegar, até a liberação ou a saída do cliente. Pedido sem hora conhecida conta desde a chegada. A soma traz só pedidos concluídos: ${R.dia.length} ainda sem saída e ${R.sem.length} sem horários ficam fora.${n24?` ${n24} espera${pl(n24,' passa','s passam')} de 24h e ${pl(n24,'pode','podem')} ser saída anotada com atraso.`:''} Hora extra é a do motorista naquele dia.${F.emb!==''?' O filtro de embarcador não se aplica a esta página.':''}`}
+  const n24=R.ok.filter(c=>c.esp>1440).length;$('ep-24l').hidden=!n24&&!$('ep-24').checked;
+  $('ep-nota').textContent=(M?`Cada caso é um motorista em um dia; quando ele fez mais de um pedido, a planilha já traz o tempo somado.${R.sem.length?` ${R.sem.length} caso${pl(R.sem.length,' tem','s têm')} pedido de descarga sem AGF/AGM registrado e não ${pl(R.sem.length,'entra','entram')} na soma.`:''}`:`Pedido feito antes de chegar conta desde a chegada, e pedido sem hora conhecida também.${n24?` ${n24} pass${pl(n24,'a','am')} de 24h e pode${pl(n24,'','m')} ser saída anotada com atraso.`:''}`)+(R.semCli?` ${R.semCli} sem cliente informado ${pl(R.semCli,'não aparece','não aparecem')} no quadro de clientes.`:'')+` Hora extra é a do motorista naquele dia.${F.emb!==''?' O filtro de embarcador não se aplica a esta página.':''}`}
+$('ep-modo').onclick=e=>{const b=e.target.closest('button');if(!b)return;epModo=b.dataset.m;epDias=[];epCli='';epFx='';epLim=20;epClLim=8;renderEspera()};
 $('ep-dias').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset.d;epDias=!d?[]:epDias.includes(d)?epDias.filter(x=>x!==d):[...epDias,d].sort();epLim=20;renderEspera()};
 $('ep-cl').onclick=e=>{const m=e.target.closest('.mb[data-n]');if(m){epCli=epCli===m.dataset.n?'':m.dataset.n;epLim=20;renderEspera()}};
 $('ep-fx').onclick=e=>{const m=e.target.closest('.mb[data-f]');if(m){epFx=epFx===m.dataset.f?'':m.dataset.f;epLim=20;renderEspera()}};
 for(const id of ['ep-cl','ep-fx'])$(id).onkeydown=e=>{if(e.key==='Enter')e.target.click()};
 $('ep-cl-mais').onclick=()=>{epClLim=9999;renderEspera()};$('ep-mais').onclick=()=>{epLim+=40;renderEspera()};
 $('ep-fil-x').onclick=()=>{epCli='';epFx='';epLim=20;renderEspera()};$('ep-busca').oninput=()=>{epLim=20;renderEspera()};$('ep-24').onchange=()=>{epLim=20;renderEspera()};
-function exEsperaCard(cs){const R=epResumo(cs),top=R.cli.slice(0,8);if(!top.length)return '';const mx=top[0].t;
-  return `<div class="card ex-sec"><h2>Espera por descarga<small>${R.ok.length} pedidos concluídos, ${hm(R.tot)} somadas, espera típica de ${hm(R.med)}</small></h2>
+function exEsperaCard(cs){const med=cs.filter(c=>c.espM),R=epResumo(med),top=R.cli.slice(0,8);if(!top.length)return '';const mx=top[0].t||1,ds=[...new Set(casosTodos().filter(c=>c.espM&&folhaRange(F.folha).map(iso).includes(c.d)).map(c=>c.d))].sort();
+  return `<div class="card ex-sec"><h2>Espera por descarga<small>${R.q} pedidos respondidos, ${hm(R.tot)} somadas, espera típica de ${hm(R.med)}</small></h2>
     <div class="exc"><div class="exc-r h"><span></span><span>Cliente</span><span></span><span class="r">Espera</span><span class="r">Pedidos</span><span class="r">Maior espera</span><span class="r">Acima de 1h</span></div>${top.map((a,i)=>{const id=nameIx.cli.get(a.n);return `<div class="exc-r"${id!=null?` data-cli="${id}" tabindex="0"`:''}><span class="p">${i+1}</span><span class="n-s">${esc(a.n)}</span><span class="t"><i style="width:${a.t/mx*96}%;background:${MOT.ped.c}"></i></span><span class="r num"><b>${hm(a.t)}</b></span><span class="r num" data-l="Pedidos">${a.q}</span><span class="r num" data-l="Maior espera">${hm(a.mx)}</span><span class="r num" data-l="Acima de 1h">${a.h1||'—'}</span></div>`}).join('')}</div>
-    <p class="ex-note" style="margin-top:10px">Do pedido de descarga até a liberação ou a saída do cliente.${R.dia.length||R.sem.length?` Fora da soma: ${R.dia.length} ainda sem saída e ${R.sem.length} sem horários.`:''}${(n=>n?` ${n} espera${n>1?'s passam':' passa'} de 24h e soma${n>1?'m':''} ${hm(R.ok.reduce((a,c)=>a+(c.espOk>1440?c.espOk:0),0))}.`:'')(R.ok.filter(c=>c.espOk>1440).length)}</p></div>`}
-const epTab=(ls)=>({nome:'Pedidos de descarga',grande:true,cols:[['Data',T],['Motorista',T],['Cliente',T],['Destino',T],['Chegada',T],['Pedido',T],['Saída',T],['Espera',H],['Situação',T],['Hora extra do dia',H]],rows:ls.map(c=>[brA(c.d),c.nome,c.cli,c.dst,c.ch?fDH(c.ch,''):'',c.pedT?fDH(c.pedT,''):'',c.sa?fDH(c.sa,''):'',c.esp||0,c.espS==='ok'?'Concluída':c.espS==='dia'?'Sem saída, contada até o fim do dia':'Sem horários',c.ex[0]])});
-const epTabCli=R=>({nome:'Espera por cliente',principal:true,cols:[['Posição',N],['Cliente',T],['Espera por descarga',H],['Pedidos concluídos',N],['Maior espera',H],['Acima de 1h',N],['Hora extra',H]],rows:R.cli.map((a,i)=>[i+1,a.n,a.t,a.q,a.mx,a.h1,a.ex])});
+    <p class="ex-note" style="margin-top:10px">Do pedido do motorista (R300) até a resposta (AGF ou AGM). A planilha mede esse tempo desde ${br(ds[0])}; aqui entram ${ds.map(br).join(', ')}.${R.sem.length?` ${R.sem.length} caso${R.sem.length>1?'s':''} sem resposta registrada ${R.sem.length>1?'ficam':'fica'} fora da soma.`:''}${R.semCli?` ${R.semCli} caso${R.semCli>1?'s':''} sem cliente informado não ${R.semCli>1?'aparecem':'aparece'} na lista.`:''}</p></div>`}
+const epTab=ls=>({nome:'Pedidos de descarga',grande:true,cols:[['Data',T],['Motorista',T],['Cliente',T],['Destino',T],['Chegada',T],['Pedidos',N],['Saída',T],['Tempo',H],['Medida',T],['Hora extra do dia',H]],rows:ls.map(c=>[brA(c.d),c.nome,c.cli,c.dst,c.ch?fDH(c.ch,''):'',c.qr3||c.qped||1,c.sa?fDH(c.sa,''):'',c.esp||0,c.espM?(c.esp!=null?'R300 até AGF/AGM':'Sem AGF/AGM registrado'):c.espS==='ok'?'Estimativa até a saída':c.espS==='dia'?'Estimativa até o fim do dia':'Sem horários',c.ex[0]])});
+const epTabCli=R=>({nome:'Espera por cliente',principal:true,cols:[['Posição',N],['Cliente',T],['Espera por descarga',H],['Pedidos',N],['Maior espera',H],['Casos acima de 1h',N],['Hora extra',H]],rows:R.cli.map((a,i)=>[i+1,a.n,a.t,a.q,a.mx,a.h1,a.ex])});
 // ---------- relatório detalhado ----------
 let detDias=[],detFolha='',detSort={c:'d',d:-1},detLim=40;
 const viag=r=>Array.isArray(r[12])?r[12]:null;
@@ -2054,11 +2069,11 @@ function dadosRelatorio(){
     const byD=new Map();for(const r of rs){const x=byD.get(r[0])||[0,0,0,0,new Set()];x[1]+=r[7];x[2]+=r[8];x[3]+=r[9];x[0]+=r[7]+r[8]+r[9];x[4].add(r[1]);byD.set(r[0],x)}
     R.tabelas.push({nome:'Dias',cols:[['Data',T],['Dia',T],['Feriado',T],['Total',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Motoristas',N]],rows:[...byD.entries()].sort((a,b)=>b[1][0]-a[1][0]).map(([d,x])=>[brA(d),semana(d),feriado(d)||'',x[0],x[2],x[3],x[1],x[4].size])});
     {const ds=new Set(folhaRange(f).map(iso)),cl=F.cli!==''?new Set(fNomes('cli')):null,de=F.dst!==''?new Set(fNomes('dst')):null,cs=casosBase().filter(c=>ds.has(c.d)&&(!cl||cl.has(c.cli))&&(!de||de.has(c.dst))&&(typeof c.m==='number'?(F.mot===''||fs('mot').has(c.m))&&(F.tipo===''||fs('tipo').has(motTipo[c.m]))&&(F.perf===''||fs('perf').has(motPerf[c.m])):F.mot==='')),{ls}=exCasosCli(cs);
-      {const pe=casosTodos().filter(c=>c.ped&&ds.has(c.d)&&(!cl||cl.has(c.cli))&&(!de||de.has(c.dst))&&(!exMot||c.motivo===exMot)&&csFiltro(c)),E=epResumo(pe);if(E.cli.length)R.tabelas.push({...epTabCli(E),principal:false})}
+      {const pe=casosTodos().filter(c=>c.ped&&c.espM&&ds.has(c.d)&&(!cl||cl.has(c.cli))&&(!de||de.has(c.dst))&&(!exMot||c.motivo===exMot)&&csFiltro(c)),E=epResumo(pe);if(E.cli.length)R.tabelas.push({...epTabCli(E),principal:false})}
       if(ls.length)R.tabelas.push({nome:'Casos por cliente',cols:[['Posição',N],['Cliente',T],['Casos',N],['Hora extra',H],['Tempo no cliente',H],['Ocorrências',N],...Object.keys(MOT).map(k=>[MOT[k].n,N])],pdf:[0,1,2,3,4,5],rows:ls.map((a,i)=>[i+1,a.n,a.q,a.ex,a.t,a.oc,...Object.keys(MOT).map(k=>a.mo[k]||0)])})}
   }else if(view==='espera'){
-    const ls=epLs(),E=epResumo(ls);
-    R.resumo=[['Folha',D.folhas[F.folha]],['Dias',epDias.length?epDias.map(brA).join(', '):'Todos com pedidos'],['Filtros',R.filtros],['Cliente',epCli||'Todos'],['Esperas acima de 24h',$('ep-24').checked?'Desconsideradas':'Incluídas'],['Pedidos de descarga',ls.length,N],['Concluídos',E.ok.length,N],['Espera somada',E.tot,H],['Espera típica (mediana)',E.med,H],['Maior espera',E.mx,H],['Passaram de 1 hora',E.h1,N],['Ainda sem saída',E.dia.length,N]];
+    const ls=epLs(),E=epResumo(ls,epK());
+    R.resumo=[['Folha',D.folhas[F.folha]],['Dias',epDias.length?epDias.map(brA).join(', '):'Todos com pedidos'],['Filtros',R.filtros],['Cliente',epCli||'Todos'],['Esperas acima de 24h',$('ep-24').checked?'Desconsideradas':'Incluídas'],['Medida',epModo==='m'?'Do R300 até AGF/AGM':'Estimativa, do pedido até a saída'],['Casos',ls.length,N],['Pedidos com tempo',E.q,N],['Espera somada',E.tot,H],['Espera típica (mediana)',E.med,H],['Maior espera',E.mx,H],['Casos acima de 1 hora',E.h1,N],['Sem tempo registrado',E.sem.length,N]];
     R.tabelas.push(epTabCli(E),epTab(ls));
   }else if(view==='tempo-cliente'){
     const {ls,cs}=tempoClientes(),q=norm($('tc-busca').value.trim()),o=tcOrd(ls.filter(a=>!q||norm(a.n).includes(q))),S=k=>o.reduce((s,a)=>s+a[k],0);
@@ -2068,9 +2083,9 @@ function dadosRelatorio(){
   }else if(view==='casos'){
     const ls=casosFiltrados().filter(c=>(!$('cs-soex').checked||c.ex[0]>0)&&(!$('cs-ab').checked||c.ab)&&(!$('cs-gp').value||c.grupo===$('cs-gp').value)&&csPassa(c)).sort((a,b)=>a.d.localeCompare(b.d)||b.ex[0]-a.ex[0]),S=k=>ls.reduce((a,c)=>a+(c[k]||0),0),dh=t=>t?brA(iso(t))+(soData(t)?'':' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')):'';
     R.resumo=[['Folha',D.folhas[F.folha]],['Dias',csDias.map(brA).join(', ')],['Filtros',R.filtros],['Cliente',csCli||'Todos'],['Motivo',csMot?MOT[csMot].n:'Todos'],['Casos',ls.length,N],['Hora extra',ls.reduce((a,c)=>a+c.ex[0],0),H],['Tempo no cliente (com saída registrada)',S('tcliOk'),H],['Espera por descarga',S('espOk'),H],['Em ocorrência',S('hoc'),H],['Em rota até o cliente',S('rota'),H],['Ocorrências',S('qoc'),N]];
-    R.tabelas.push({nome:'Casos do dia',principal:true,cols:[['Data',T],['Motorista',T],['Operação',T],['Motivo principal',T],['Hora extra',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Início do dia',T],['Início (de onde veio)',T],['Fim do dia',T],['Fim (de onde veio)',T],['Duração do dia',H],['Remessa',T],['Carregamento',T],['Cliente',T],['Destino',T],['Agenda',T],['Chegada no cliente',T],['Saída do cliente',T],['Tempo no cliente',H],['Em rota até o cliente',H],['Espera por descarga',H],['Pedidos de descarga',N],['Ocorrências',N],['Horas em ocorrência',H],['Tipos de ocorrência',T],['Texto das ocorrências',T],['Em aberto',T],['Justificativa',T],['Remessa nova com jornada aberta',T],['Passa de 9h24',T]],
+    R.tabelas.push({nome:'Casos do dia',principal:true,cols:[['Data',T],['Motorista',T],['Operação',T],['Motivo principal',T],['Hora extra',H],['Extra 50%',H],['Extra 100%',H],['Interjornada',H],['Início do dia',T],['Início (de onde veio)',T],['Fim do dia',T],['Fim (de onde veio)',T],['Duração do dia',H],['Remessa',T],['Carregamento',T],['Cliente',T],['Destino',T],['Agenda',T],['Chegada no cliente',T],['Saída do cliente',T],['Tempo no cliente',H],['Em rota até o cliente',H],['Espera por descarga (R300 até AGF/AGM)',H],['Qtd. R300',N],['Ocorrências',N],['Horas em ocorrência',H],['Tipos de ocorrência',T],['Texto das ocorrências',T],['Em aberto',T],['Justificativa',T],['Remessa nova com jornada aberta',T],['Passa de 9h24',T]],
       pdf:[0,1,3,4,12,15,20,22,26,29],pdfW:{0:15,1:32,2:24,3:13,4:14,5:32,6:14,7:14,8:26},
-      rows:ls.map(c=>[brA(c.d),c.nome,c.grupo,MOT[c.motivo].n,c.ex[0],c.ex[2],c.ex[3],c.ex[1],dh(c.ini),c.inif,dh(c.fim),c.fimf,c.dur||0,c.rem,c.carr,c.cli,c.dst,dh(c.ag),dh(c.ch),dh(c.sa),c.tcli||0,c.rota||0,c.esp||0,c.qped,c.qoc,c.hoc||0,c.cats.join(', '),c.oc,c.ab,justTexto(c),c.rnTxt,c.rn?(c.rn.passa?'Sim':'Não'):''])});
+      rows:ls.map(c=>[brA(c.d),c.nome,c.grupo,MOT[c.motivo].n,c.ex[0],c.ex[2],c.ex[3],c.ex[1],dh(c.ini),c.inif,dh(c.fim),c.fimf,c.dur||0,c.rem,c.carr,c.cli,c.dst,dh(c.ag),dh(c.ch),dh(c.sa),c.tcli||0,c.rota||0,c.espOk||0,c.qr3||0,c.qoc,c.hoc||0,c.cats.join(', '),c.oc,c.ab,justTexto(c),c.rnTxt,c.rn?(c.rn.passa?'Sim':'Não'):''])});
     R.tabelas.push({nome:'Casos por cliente',cols:[['Cliente',T],['Casos',N],['Hora extra',H],...Object.keys(MOT).map(k=>[MOT[k].n,N])],rows:csClientes(ls).map(a=>[a.n||'Não informado',a.q,a.ex,...Object.keys(MOT).map(k=>a.mo[k]||0)])});
   }else if(view==='nomes'){
     R.resumo=[['O que é','Variações de digitação unificadas no painel']];
@@ -2307,6 +2322,8 @@ function renderNomes(){
     return `<div class="card sec"><h2>${t} · ${js.length} unificados</h2><div class="scroll"><table><thead><tr><th>Fica como</th><th>Variações encontradas na planilha</th></tr></thead><tbody>${js.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td class="mut">${x.g.filter(v=>v!==x.n).map(esc).join(' · ')}</td></tr>`).join('')||'<tr><td colspan=2 class="mut">Nenhuma variação encontrada.</td></tr>'}</tbody></table></div></div>`};
   $('nomes-c').innerHTML=`<div class="card sec"><div class="mut">Nomes iguais escritos com ou sem acento, vírgula, ponto, barra, espaço a mais, "S/A" × "SA", ou com 1 a 2 letras trocadas viram um só. ATACADAO e ATACADÃO S.A., e SENDAS e SENDAS DISTRIBUIDORA SA, também foram confirmados como o mesmo cliente. Siglas diferentes continuam separadas (ex.: SÃO PAULO (ZS) e SÃO PAULO (ZL)). A planilha não é alterada; a correção vale para o painel e para os downloads.</div></div>`+bl('dst','Destinos')+bl('cli','Clientes')+bl('emb','Embarcadores')}
 function prepararDados(){
+  // nome da folha pela data (na planilha, a coluna Folha às vezes fica com o mês anterior)
+  for(const k of Object.keys(D.folhas)){const n=new Date(k+'-15T12:00').toLocaleDateString('pt-BR',{month:'long'});D.folhas[k]=n[0].toUpperCase()+n.slice(1)+'/'+k.slice(0,4)}
   unificarNomes();
   if(!D.perf){D.perf=['SEM PERFIL'];for(const r of D.rows)r[11]=0}
   for(const r of D.rows)if(r[11]==null)r[11]=0;
